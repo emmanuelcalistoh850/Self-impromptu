@@ -12,7 +12,7 @@
 - Pull-to-refresh and a retry state when local data cannot be loaded.
 
 ## Metric definitions and limitations
-- Study minutes are the scheduled duration of completed study sessions, attributed to the local start date; they are not stopwatch-measured study time.
+- Study minutes use the actual duration recorded when a session is completed, attributed to the local start date. Existing sessions without an actual-duration value fall back to their planned duration.
 - Programming minutes include stopped work logs only; active timers are excluded.
 - Workout minutes use recorded duration in the selected local date range.
 - Average sleep is the mean of valid recorded sleep entries ending within the selected range, not a per-calendar-day average.
@@ -39,7 +39,7 @@ The CSV share workflow uses the Android system share sheet; it does not upload d
 8. Inspect long labels, chart scrolling and theme contrast on the target Android phone.
 
 ## Remaining
-- Manual, measured study durations.
+- Manual duration capture is available when completing sessions; a live stopwatch remains a future enhancement.
 - Book subject/page-level reading records.
 - Exercise sets, repetitions, rounds and intensity.
 - Programming language/task metadata.
