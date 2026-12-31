@@ -1,70 +1,49 @@
 # Phase 9 — Integrated analytics and reporting
 
-## Scope implemented
-
+## Implemented
 - Local, read-only aggregation from the SQLite database.
-- Selectable 7-day and 30-day activity views (including today).
-- Daily grouped bars for study, programming, workout and sleep records.
-- Period breakdowns of study time by subject, programming time by project, and exercise time by activity.
+- Selectable 7-day and 30-day activity views, including today.
+- Daily grouped activity chart for study, programming, workout and sleep records.
+- Period breakdowns of study by subject, programming by project and exercise by activity.
 - Study, coding, workout and recorded-sleep summary metrics.
-- Habit check-in completion rate.
-- Average book progress and completed-book count.
-- Goal and milestone completion.
-- Project and task status summaries.
-- Journal-entry count for the selected period.
+- Habit check-in completion rate and all-time goal, milestone, book, project and task progress.
+- Journal-entry count plus average mood and productivity ratings for rated entries in the selected period.
+- CSV export through the Android share sheet. The report contains period totals, daily activity rows and rating averages.
 - Pull-to-refresh and a retry state when local data cannot be loaded.
-- Analytics entry point under More.
 
-## Metric definitions
+## Metric definitions and limitations
+- Study minutes are the scheduled duration of completed study sessions, attributed to the local start date; they are not stopwatch-measured study time.
+- Programming minutes include stopped work logs only; active timers are excluded.
+- Workout minutes use recorded duration in the selected local date range.
+- Average sleep is the mean of valid recorded sleep entries ending within the selected range, not a per-calendar-day average.
+- Habit percentage uses saved check-ins for active habits only; missing check-ins are not failures.
+- Mood and productivity averages use only non-null 1–5 journal ratings in the selected period. Unrated entries are excluded.
+- Reading progress and completion rates for goals, milestones, projects and tasks are all-time figures.
 
-| Metric | Source and calculation |
-| --- | --- |
-| Study minutes | Duration between starts_at and ends_at for study_sessions marked completed, attributed to the local start date. This is the scheduled session duration, not a measured stopwatch duration. |
-| Programming minutes | Duration of work_logs with a non-null end_at, attributed to the local start date. Currently running timers are excluded. |
-| Workout minutes | Sum of workouts.duration_minutes in the selected local date range. |
-| Average sleep | Mean duration of valid sleep_logs whose end date falls in the selected local date range. It is per logged sleep record, not per calendar day. |
-| Habit percentage | Completed saved habit_logs divided by saved check-ins for currently active habits. Missing check-ins are excluded, not counted as misses. |
-| Reading progress | Mean books.progress across all books. This is an all-time library metric. |
-| Goal completion | Goals with status completed divided by all goals. All-time. |
-| Milestone progress | Milestones with done = 1 divided by all milestones. All-time. |
-| Task completion | Tasks with status done divided by all tasks. All-time. |
-| Journal entries | Journal records dated within the selected period. |
-
-The UI explicitly labels all-time metrics and the limitations of study, sleep, habit and timer data. Empty categories display a no-data state rather than implying a measured zero rate.
-
-## Files added or updated
-
+## Files
 - `lib/core/analytics/analytics_repository.dart`
 - `lib/features/analytics/analytics_page.dart`
-- `.github/workflows/test.yml`
-- `lib/app/shell.dart`
 - `test/core/analytics/analytics_report_test.dart`
+- `pubspec.yaml`
 
-No additional package dependencies were introduced. The activity chart is rendered with Flutter widgets and theme colours.
+The CSV share workflow uses the Android system share sheet; it does not upload data to a server. A user chooses the receiving app.
 
-## Verification status
+## Acceptance checks
+1. Run `flutter pub get`, `flutter analyze` and `flutter test`.
+2. Verify 7-day and 30-day totals against hand-calculated data.
+3. Confirm date attribution for UTC study timestamps and local workout/sleep dates.
+4. Verify active coding timers are excluded until stopped.
+5. Verify null mood/productivity values do not distort averages.
+6. Export CSV and confirm it opens in a spreadsheet application with correct headers, escaping and values.
+7. Confirm Analytics refreshes and works in airplane mode.
+8. Inspect long labels, chart scrolling and theme contrast on the target Android phone.
 
-Unit tests were added for completion-rate calculations and zero-record categories. A GitHub Actions workflow now runs Flutter analysis and tests on pushes and pull requests. The first check exposed and led to a fix for a missing SQLite import in the existing habit screen. The initial runs failed before tests could execute; a subsequent run is required to confirm the corrected code. The repository currently does not contain an Android platform scaffold; an APK build, visual check on the target phone, populated-database reconciliation and performance test are still required before this phase can be signed off.
+## Remaining
+- Manual, measured study durations.
+- Book subject/page-level reading records.
+- Exercise sets, repetitions, rounds and intensity.
+- Programming language/task metadata.
+- Advanced date-range filters and comparison charts.
+- Populated-data reconciliation and target-device visual verification.
 
-## Acceptance checklist
-
-- [ ] `flutter pub get`
-- [ ] `flutter analyze` has no errors.
-- [ ] `flutter test` passes.
-- [ ] Analytics opens from More and refreshes without a network connection.
-- [ ] 7-day and 30-day totals match hand-calculated test records.
-- [ ] UTC study timestamps and local workout/sleep timestamps appear on the intended local dates.
-- [ ] A running coding timer is excluded until stopped.
-- [ ] Empty tables render without division-by-zero or misleading percentages.
-- [ ] Long date ranges remain usable on a narrow Android screen.
-- [ ] Dark and light themes remain legible on the target device.
-
-## Known follow-up work
-
-- Add manual study duration tracking so study time can be measured rather than inferred from scheduled slots.
-- Add book-to-subject relationships and page-level reading records before reporting pages read per subject; the current books table stores only a progress fraction.
-- Add exercise set/repetition/round/intensity fields before reporting strength volume or personal records.
-- Add mood/productivity fields only after the journal data model and entry UI support those inputs.
-- Add programming language and task metadata to coding sessions for richer breakdowns.
-- Add exportable CSV reports and comparison charts.
-- Consider date-range filtering in SQL if local history becomes large.
+This phase is not signed off until automated checks and Android acceptance checks pass.
