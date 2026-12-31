@@ -273,48 +273,135 @@ class _FitnessPageState extends State<FitnessPage> {
   }
 
   Widget _sleepHistory(List<Map<String,Object?>> entries) {
-    final now=DateTime.now();
-    final valid=entries.where((r){
-      final a=DateTime.tryParse(r['start_at'] as String? ?? '');
-      final b=DateTime.tryParse(r['end_at'] as String? ?? '');
-      return a!=null&&b!=null&&b.isAfter(a);
+    final now = DateTime.now();
+    final valid = entries.where((r) {
+      final a = DateTime.tryParse(r['start_at'] as String? ?? '');
+      final b = DateTime.tryParse(r['end_at'] as String? ?? '');
+      return a != null && b != null && b.isAfter(a);
     }).toList();
-    final seven=valid.where((r)=>DateTime.parse(r['end_at'] as String).isAfter(now.subtract(const Duration(days:7)))).toList();
-    final average30=valid.isEmpty?0:valid.fold<int>(0,(sum,r)=>sum+DateTime.parse(r['end_at'] as String).difference(DateTime.parse(r['start_at'] as String)).inMinutes)~/valid.length;
-    final average7=seven.isEmpty?0:seven.fold<int>(0,(sum,r)=>sum+DateTime.parse(r['end_at'] as String).difference(DateTime.parse(r['start_at'] as String)).inMinutes)~/seven.length;
-    final rated=seven.where((r)=>r['quality']!=null).toList();
-    final quality=rated.isEmpty?0:rated.fold<int>(0,(sum,r)=>sum+(r['quality'] as num).toInt())/rated.length;
-    return Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-      Card(child:Padding(padding:const EdgeInsets.all(14),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-        Text('Recovery summary',style:Theme.of(context).textTheme.titleMedium),
-        const SizedBox(height:8),
-        Row(children:[
-          Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-            const Text('7-day average'),
-            Text(average7==0?'—':durationLabel(average7),style:Theme.of(context).textTheme.titleLarge),
-          ])),
-          Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-            const Text('30-record average'),
-            Text(average30==0?'—':durationLabel(average30),style:Theme.of(context).textTheme.titleLarge),
-          ])),
-        ]),
-        const SizedBox(height:8),
-        Text(rated.isEmpty?'No sleep-quality ratings in the last 7 days.':'Average sleep quality: ${quality.toStringAsFixed(1)} / 5 across ${rated.length} rated records.'),
-      ]))),
-      if(valid.isEmpty)const Padding(padding:EdgeInsets.all(8),child:Text('Log sleep to build your recovery history.')),
-      for(final r in valid)Card(child:ListTile(
-        title:Text(durationLabel(DateTime.parse(r['end_at'] as String).difference(DateTime.parse(r['start_at'] as String)).inMinutes)),
-        subtitle:Text('${DateTime.parse(r['start_at'] as String).toLocal()} → ${DateTime.parse(r['end_at'] as String).toLocal()} · Quality: ${r['quality']??'not rated'}${(r['notes'] as String? ?? '').isEmpty?'':'\n${r['notes']}'}'),
-        isThreeLine:(r['notes'] as String? ?? '').isNotEmpty,
-        trailing:PopupMenuButton<String>(
-          onSelected:(v){if(v=='edit')editSleep(existing:r);if(v=='delete')deleteSleep(r['id'] as int);},
-          itemBuilder:(_)=>const [
-            PopupMenuItem(value:'edit',child:Text('Edit sleep')),
-            PopupMenuItem(value:'delete',child:Text('Delete sleep')),
+    final seven = valid.where((r) => DateTime.parse(r['end_at'] as String)
+        .isAfter(now.subtract(const Duration(days: 7)))).toList();
+    final average30 = valid.isEmpty
+        ? 0
+        : valid.fold<int>(0, (sum, r) => sum +
+            DateTime.parse(r['end_at'] as String)
+                .difference(DateTime.parse(r['start_at'] as String))
+                .inMinutes) ~/ valid.length;
+    final average7 = seven.isEmpty
+        ? 0
+        : seven.fold<int>(0, (sum, r) => sum +
+            DateTime.parse(r['end_at'] as String)
+                .difference(DateTime.parse(r['start_at'] as String))
+                .inMinutes) ~/ seven.length;
+    final rated = seven.where((r) => r['quality'] != null).toList();
+    final quality = rated.isEmpty
+        ? 0.0
+        : rated.fold<int>(0, (sum, r) => sum + (r['quality'] as num).toInt()) /
+            rated.length;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: AppMetricCard(
+                label: '7-day average',
+                value: average7 == 0 ? '—' : durationLabel(average7),
+                icon: Icons.nights_stay_outlined,
+                accent: Theme.of(context).colorScheme.tertiary,
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: AppMetricCard(
+                label: 'Average per record',
+                value: average30 == 0 ? '—' : durationLabel(average30),
+                icon: Icons.bedtime_outlined,
+              ),
+            ),
           ],
         ),
-      )),
-    ]);
+        Padding(
+          padding: const EdgeInsets.fromLTRB(3, 4, 3, 9),
+          child: Text(
+            rated.isEmpty
+                ? 'No sleep-quality ratings in the last 7 days.'
+                : 'Average quality: ${quality.toStringAsFixed(1)} / 5 from ${rated.length} rated records.',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+        ),
+        if (valid.isEmpty)
+          AppEmptyState(
+            icon: Icons.bedtime_outlined,
+            title: 'No sleep history yet',
+            message: 'Record your sleep start and end times to build a recovery history.',
+            actionLabel: 'Log sleep',
+            onAction: () => editSleep(),
+          ),
+        for (final r in valid)
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(14, 13, 8, 13),
+              child: Row(
+                children: [
+                  Container(
+                    width: 38,
+                    height: 38,
+                    decoration: BoxDecoration(
+                      color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.08),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Icon(Icons.nights_stay_outlined,
+                        color: Theme.of(context).colorScheme.primary),
+                  ),
+                  const SizedBox(width: 11),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          durationLabel(DateTime.parse(r['end_at'] as String)
+                              .difference(DateTime.parse(r['start_at'] as String))
+                              .inMinutes),
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
+                        const SizedBox(height: 3),
+                        Text(
+                          '${DateTime.parse(r['start_at'] as String).toLocal()} → ${DateTime.parse(r['end_at'] as String).toLocal()}',
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                        const SizedBox(height: 5),
+                        AppStatusChip(
+                          label: 'Quality: ${r['quality'] ?? 'not rated'} / 5',
+                          status: r['quality'] == null ? null : 'active',
+                        ),
+                        if ((r['notes'] as String? ?? '').trim().isNotEmpty)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 5),
+                            child: Text(r['notes'] as String,
+                                style: Theme.of(context).textTheme.bodySmall),
+                          ),
+                      ],
+                    ),
+                  ),
+                  PopupMenuButton<String>(
+                    tooltip: 'Sleep record actions',
+                    onSelected: (v) {
+                      if (v == 'edit') editSleep(existing: r);
+                      if (v == 'delete') deleteSleep(r['id'] as int);
+                    },
+                    itemBuilder: (_) => const [
+                      PopupMenuItem(value: 'edit', child: Text('Edit sleep')),
+                      PopupMenuItem(value: 'delete', child: Text('Delete sleep')),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+      ],
+    );
   }
 
   @override
