@@ -1,4 +1,7 @@
+import 'dart:convert';
+import 'package:cross_file/cross_file.dart';
 import 'package:flutter/material.dart';
+import 'package:share_plus/share_plus.dart';
 import '../../core/analytics/analytics_repository.dart';
 
 class AnalyticsPage extends StatefulWidget {
@@ -38,6 +41,51 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
     return hours == 0 ? '$remainder min' : '${hours}h ${remainder}m';
   }
 
+  String csvCell(Object? value) {
+    final text=(value??'').toString();
+    return '"${text.replaceAll('"','""')}"';
+  }
+
+  Future<void> exportCsv(AnalyticsReport data) async {
+    final rows=<List<Object?>>[
+      ['record_type','date','metric','value','unit','detail'],
+      ['summary','','study_minutes',data.studyMinutes,'minutes','Completed scheduled study sessions'],
+      ['summary','','programming_minutes',data.codingMinutes,'minutes','Stopped project timers'],
+      ['summary','','workout_minutes',data.workoutMinutes,'minutes','Logged workout duration'],
+      ['summary','','average_sleep_minutes',data.averageSleepMinutes,'minutes','Average per valid recorded sleep entry'],
+      ['summary','','habit_completion_rate',data.habitCompletionRate,'ratio','Saved check-ins only'],
+      ['summary','','average_mood',data.averageMood,'out_of_5','Rated journal entries in selected period'],
+      ['summary','','average_productivity',data.averageProductivity,'out_of_5','Rated journal entries in selected period'],
+      ['summary','','rated_journal_entries',data.ratedJournalEntries,'entries','Maximum count with either rating recorded'],
+      ['summary','','goal_completion_rate',data.goalCompletionRate,'ratio','All-time'],
+      ['summary','','milestone_completion_rate',data.milestoneCompletionRate,'ratio','All-time'],
+      ['summary','','task_completion_rate',data.taskCompletionRate,'ratio','All-time'],
+      for(final day in data.daily)...[
+        ['daily',day.date.toIso8601String().substring(0,10),'study_minutes',day.studyMinutes,'minutes',''],
+        ['daily',day.date.toIso8601String().substring(0,10),'programming_minutes',day.codingMinutes,'minutes',''],
+        ['daily',day.date.toIso8601String().substring(0,10),'workout_minutes',day.workoutMinutes,'minutes',''],
+        ['daily',day.date.toIso8601String().substring(0,10),'sleep_minutes',day.sleepMinutes,'minutes',''],
+        ['daily',day.date.toIso8601String().substring(0,10),'habit_checks',day.habitChecks,'checks',''],
+        ['daily',day.date.toIso8601String().substring(0,10),'habits_completed',day.habitsCompleted,'checks',''],
+      ],
+    ];
+    final content=rows.map((row)=>row.map(csvCell).join(',')).join('\r\n');
+    try{
+      final result=await SharePlus.instance.share(ShareParams(
+        title:'Self Impromptu analytics',
+        subject:'Self Impromptu analytics report',
+        files:[XFile.fromData(utf8.encode(content),mimeType:'text/csv')],
+        fileNameOverrides:['self-impromptu-analytics-${DateTime.now().toIso8601String().substring(0,10)}.csv'],
+      ));
+      if(!mounted)return;
+      if(result.status==ShareResultStatus.unavailable){
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('No compatible app is available to share the CSV.')));
+      }
+    }catch(e){
+      if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('CSV export failed: $e')));
+    }
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('Analytics')),
@@ -74,6 +122,12 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
               style: Theme.of(context).textTheme.headlineSmall),
             const SizedBox(height: 4),
             Text('Records from the selected period, calculated from this device.'),
+            const SizedBox(height: 8),
+            Align(alignment:Alignment.centerLeft,child:OutlinedButton.icon(
+              onPressed:()=>exportCsv(data),
+              icon:const Icon(Icons.download_outlined),
+              label:const Text('Export CSV report'),
+            )),
             const SizedBox(height: 16),
             Wrap(spacing: 8, children: [
               ChoiceChip(label: const Text('7 days'), selected: periodDays == 7,
@@ -127,6 +181,25 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
               values: data.workoutMinutesByActivity,
               color: Theme.of(context).colorScheme.tertiary,
               formatDuration: duration),
+            const SizedBox(height: 12),
+            Card(child:Padding(
+              padding:const EdgeInsets.all(14),
+              child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+                Text('Mood & productivity',style:Theme.of(context).textTheme.titleMedium),
+                const SizedBox(height:8),
+                Row(children:[
+                  Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+                    const Text('Average mood'),
+                    Text(data.averageMood==0?'—':'${data.averageMood.toStringAsFixed(1)} / 5',style:Theme.of(context).textTheme.headlineSmall),
+                  ])),
+                  Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+                    const Text('Average productivity'),
+                    Text(data.averageProductivity==0?'—':'${data.averageProductivity.toStringAsFixed(1)} / 5',style:Theme.of(context).textTheme.headlineSmall),
+                  ])),
+                ]),
+                Text('${data.ratedJournalEntries} journal entries with at least one rating',style:Theme.of(context).textTheme.bodySmall),
+              ]),
+            )),
             const SizedBox(height: 20),
             Text('Consistency and progress',
               style: Theme.of(context).textTheme.titleLarge),
