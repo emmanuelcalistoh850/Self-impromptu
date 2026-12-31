@@ -32,4 +32,12 @@ void main() {
     expect(migration,contains("mood INTEGER CHECK(mood IS NULL OR mood BETWEEN 1 AND 5)"));
     expect(migration,contains("productivity INTEGER CHECK(productivity IS NULL OR productivity BETWEEN 1 AND 5)"));
   });
+  test('Version 5 migration adds study measurement and reading-page fields', () {
+    final migration=AppDatabase.studyLibraryV5.join('\\n');
+    expect(migration,contains('ADD COLUMN actual_minutes'));
+    expect(migration,contains('ADD COLUMN completed_at'));
+    expect(migration,contains('ADD COLUMN total_pages'));
+    expect(migration,contains('ADD COLUMN current_page'));
+  });
+
 }
