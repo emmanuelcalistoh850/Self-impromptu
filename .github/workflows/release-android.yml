@@ -13,7 +13,7 @@ on:
         default: false
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: android-release-${{ github.ref }}
@@ -91,6 +91,8 @@ jobs:
           '''
           if 'ScheduledNotificationReceiver' not in text:
               text = text.replace('</application>', receivers + '\n    </application>', 1)
+          if 'android.permission.INTERNET' not in text:
+              text = text.replace('<application', '    <uses-permission android:name="android.permission.INTERNET" />\n\n    <application', 1)
           manifest.write_text(text)
 
           gradle = Path('android/app/build.gradle.kts')
@@ -214,3 +216,16 @@ jobs:
             build/app/outputs/bundle/release/app-release.aab
           if-no-files-found: error
           retention-days: 90
+
+      - name: Publish signed APK on tagged release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          VERSION="${TAG#v}"
+          ACTUAL="$(sed -n 's/^version: \([^+]*\).*/\1/p' pubspec.yaml)"
+          test "$VERSION" = "$ACTUAL" || { echo "Tag must match pubspec version"; exit 1; }
+          cp build/app/outputs/flutter-apk/app-release.apk "self-impromptu-${TAG}.apk"
+          gh release create "$TAG" "self-impromptu-${TAG}.apk" --title "Self Impromptu $TAG" --generate-notes
