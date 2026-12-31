@@ -1,5 +1,7 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
+
+import '../../core/widgets/app_widgets.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:path/path.dart' as p;
@@ -164,51 +166,171 @@ class _LibraryPageState extends State<LibraryPage> {
   }
 
   @override
-  Widget build(BuildContext context)=>Column(children:[
-    Padding(padding:const EdgeInsets.all(12),child:FilledButton.icon(
-      onPressed:importBook,icon:const Icon(Icons.file_open),label:const Text('Import PDF / EPUB'))),
-    Expanded(child:FutureBuilder<List<Map<String,Object?>>>(future:books,builder:(ctx,s){
-      if(s.hasError)return Center(child:TextButton(onPressed:refresh,child:const Text('Could not load library — retry')));
-      if(!s.hasData)return const Center(child:CircularProgressIndicator());
-      if(s.data!.isEmpty)return const Center(child:Text('Your library is empty'));
-      final groups=<String,List<Map<String,Object?>>>{};
-      for(final book in s.data!){
-        final subject=(book['subject'] as String? ?? '').trim();
-        (groups[subject.isEmpty?'Uncategorized':subject]??=<Map<String,Object?>>[]).add(book);
-      }
-      return ListView(padding:const EdgeInsets.fromLTRB(12,0,12,12),children:[
-        Card(child:ListTile(
-          leading:const Icon(Icons.local_library_outlined),
-          title:Text('${s.data!.length} books in your library'),
-          subtitle:const Text('Files are stored locally on this device.'),
-        )),
-        for(final group in groups.entries) ...[
-          Padding(padding:const EdgeInsets.fromLTRB(8,16,8,6),
-            child:Text(group.key,style:Theme.of(context).textTheme.titleMedium)),
-          for(final book in group.value)Card(child:ListTile(
-            leading:Icon(book['format']=='pdf'?Icons.picture_as_pdf_outlined:Icons.menu_book_outlined),
-            title:Text(book['title'] as String),
-            subtitle:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-              if((book['author'] as String? ?? '').trim().isNotEmpty)Text(book['author'] as String),
-              Text((book['format'] as String).toUpperCase()),
-              if((book['total_pages'] as int? ?? 0)>0)
-                Text('${book['current_page']} / ${book['total_pages']} pages · ${((book['progress'] as num)*100).round()}%')
-              else Text('${((book['progress'] as num)*100).round()}% complete'),
-              LinearProgressIndicator(value:(book['progress'] as num).toDouble()),
-            ]),
-            isThreeLine:true,
-            onTap:()=>openBook(book['relative_path'] as String),
-            trailing:PopupMenuButton<String>(
-              onSelected:(v){if(v=='edit')editBook(book);if(v=='open')openBook(book['relative_path'] as String);if(v=='remove')removeBook(book);},
-              itemBuilder:(_)=>const [
-                PopupMenuItem(value:'open',child:Text('Open file')),
-                PopupMenuItem(value:'edit',child:Text('Edit details / progress')),
-                PopupMenuItem(value:'remove',child:Text('Remove book')),
+  Widget build(BuildContext context) {
+    return FutureBuilder<List<Map<String,Object?>>>(
+      future: books,
+      builder: (ctx, snapshot) {
+        if (snapshot.hasError) {
+          return AppErrorState(
+            message: 'Your reading library could not be loaded.',
+            onRetry: refresh,
+          );
+        }
+        if (!snapshot.hasData) return const AppLoadingState();
+        final rows = snapshot.data!;
+        final groups = <String, List<Map<String,Object?>>>{};
+        for (final book in rows) {
+          final subject = (book['subject'] as String? ?? '').trim();
+          (groups[subject.isEmpty ? 'Uncategorised' : subject] ??= [])
+              .add(book);
+        }
+        final reading = rows.where((b) =>
+            (b['progress'] as num? ?? 0) > 0 &&
+            (b['progress'] as num? ?? 0) < 1).length;
+        final finished = rows.where((b) =>
+            (b['progress'] as num? ?? 0) >= 1).length;
+        return ListView(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
+          children: [
+            const AppPageHeader(
+              eyebrow: 'READ & LEARN',
+              title: 'Reading library',
+              subtitle: 'Keep your books organised and continue where you left off.',
+              icon: Icons.local_library_rounded,
+            ),
+            const SizedBox(height: 14),
+            Row(
+              children: [
+                Expanded(
+                  child: AppMetricCard(
+                    label: 'Books saved',
+                    value: '\${rows.length}',
+                    icon: Icons.library_books_outlined,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: AppMetricCard(
+                    label: 'In progress',
+                    value: '$reading',
+                    icon: Icons.auto_stories_outlined,
+                    accent: Theme.of(context).colorScheme.tertiary,
+                  ),
+                ),
               ],
             ),
-          )),
-        ],
-      ]);
-    })),
-  ]);
+            Padding(
+              padding: const EdgeInsets.fromLTRB(2, 3, 2, 13),
+              child: Text(
+                '$finished completed · Files stay on this device for offline reading.',
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ),
+            FilledButton.icon(
+              onPressed: importBook,
+              icon: const Icon(Icons.file_open_rounded),
+              label: const Text('Import PDF / EPUB'),
+            ),
+            const SizedBox(height: 18),
+            if (rows.isEmpty)
+              AppEmptyState(
+                icon: Icons.menu_book_rounded,
+                title: 'Your library is empty',
+                message: 'Import a PDF or EPUB. Your files and reading progress are stored locally.',
+                actionLabel: 'Import a book',
+                onAction: importBook,
+              ),
+            for (final group in groups.entries) ...[
+              AppSectionHeader(
+                title: group.key,
+                subtitle: '\${group.value.length} \${group.value.length == 1 ? 'book' : 'books'}',
+              ),
+              const SizedBox(height: 7),
+              for (final book in group.value)
+                Card(
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(18),
+                    onTap: () => openBook(book['relative_path'] as String),
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(14, 13, 8, 13),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Container(
+                                width: 40,
+                                height: 44,
+                                decoration: BoxDecoration(
+                                  color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.08),
+                                  borderRadius: BorderRadius.circular(11),
+                                ),
+                                child: Icon(
+                                  book['format'] == 'pdf'
+                                      ? Icons.picture_as_pdf_outlined
+                                      : Icons.menu_book_outlined,
+                                  color: Theme.of(context).colorScheme.primary,
+                                ),
+                              ),
+                              const SizedBox(width: 11),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(book['title'] as String,
+                                        style: Theme.of(context).textTheme.titleSmall),
+                                    if ((book['author'] as String? ?? '').trim().isNotEmpty)
+                                      Text(book['author'] as String,
+                                          style: Theme.of(context).textTheme.bodySmall),
+                                  ],
+                                ),
+                              ),
+                              PopupMenuButton<String>(
+                                tooltip: 'Book actions',
+                                onSelected: (v) {
+                                  if (v == 'edit') editBook(book);
+                                  if (v == 'open') openBook(book['relative_path'] as String);
+                                  if (v == 'remove') removeBook(book);
+                                },
+                                itemBuilder: (_) => const [
+                                  PopupMenuItem(value: 'open', child: Text('Open file')),
+                                  PopupMenuItem(value: 'edit', child: Text('Edit details / progress')),
+                                  PopupMenuItem(value: 'remove', child: Text('Remove book')),
+                                ],
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 10),
+                          Row(
+                            children: [
+                              AppStatusChip(label: (book['format'] as String).toUpperCase()),
+                              const Spacer(),
+                              Text(
+                                (book['total_pages'] as int? ?? 0) > 0
+                                    ? '\${book['current_page']} / \${book['total_pages']} pages'
+                                    : '\${((book['progress'] as num) * 100).round()}% complete',
+                                style: Theme.of(context).textTheme.bodySmall,
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(8),
+                            child: LinearProgressIndicator(
+                              value: ((book['progress'] as num? ?? 0).toDouble())
+                                  .clamp(0.0, 1.0).toDouble(),
+                              minHeight: 6,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ],
+        );
+      },
+    );
+  }
 }
