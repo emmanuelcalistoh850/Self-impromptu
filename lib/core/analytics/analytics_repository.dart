@@ -65,6 +65,8 @@ class AnalyticsReport {
   final int ratedWorkoutEntries;
   final Map<String, int> studyMinutesBySubject;
   final Map<String, int> codingMinutesByProject;
+  final Map<String,int> codingMinutesByTask;
+  final Map<String,int> codingMinutesByLanguage;
   final Map<String, int> workoutMinutesByActivity;
 
   const AnalyticsReport({
@@ -102,6 +104,8 @@ class AnalyticsReport {
     required this.ratedWorkoutEntries,
     required this.studyMinutesBySubject,
     required this.codingMinutesByProject,
+    required this.codingMinutesByTask,
+    required this.codingMinutesByLanguage,
     required this.workoutMinutesByActivity,
   });
 
@@ -176,13 +180,17 @@ class AnalyticsRepository {
     }
 
     final workRows = await db.rawQuery(
-      'SELECT w.start_at, w.end_at, p.title AS project_title '
-      'FROM work_logs w LEFT JOIN projects p ON p.id = w.project_id '
+      'SELECT w.start_at,w.end_at,w.language,p.title AS project_title,t.title AS task_title '
+      'FROM work_logs w '
+      'LEFT JOIN projects p ON p.id=w.project_id '
+      'LEFT JOIN tasks t ON t.id=w.task_id '
       'WHERE w.end_at IS NOT NULL',
     );
     var codingMinutes = 0;
-    final codingMinutesByProject = <String, int>{};
-    for (final row in workRows) {
+    final codingMinutesByProject=<String,int>{};
+    final codingMinutesByTask=<String,int>{};
+    final codingMinutesByLanguage=<String,int>{};
+    for(final row in workRows){
       final start = _parseDate(row['start_at']);
       final end = _parseDate(row['end_at']);
       if (start == null || end == null || !end.isAfter(start)) continue;
@@ -193,8 +201,13 @@ class AnalyticsRepository {
         daily[key]!.codingMinutes += minutes;
         final project = (row['project_title'] as String?)?.trim();
         final category = project == null || project.isEmpty ? 'Unknown project' : project;
-        codingMinutesByProject[category] =
-            (codingMinutesByProject[category] ?? 0) + minutes;
+        codingMinutesByProject[category]=(codingMinutesByProject[category]??0)+minutes;
+        final task=(row['task_title'] as String?)?.trim();
+        final taskCategory=task==null||task.isEmpty?'General project work':task;
+        codingMinutesByTask[taskCategory]=(codingMinutesByTask[taskCategory]??0)+minutes;
+        final language=(row['language'] as String?)?.trim();
+        final languageCategory=language==null||language.isEmpty?'Unspecified':language;
+        codingMinutesByLanguage[languageCategory]=(codingMinutesByLanguage[languageCategory]??0)+minutes;
       }
     }
 
@@ -373,6 +386,8 @@ class AnalyticsRepository {
       ratedWorkoutEntries:ratedWorkoutEntries,
       studyMinutesBySubject: studyMinutesBySubject,
       codingMinutesByProject: codingMinutesByProject,
+      codingMinutesByTask:codingMinutesByTask,
+      codingMinutesByLanguage:codingMinutesByLanguage,
       workoutMinutesByActivity: workoutMinutesByActivity,
     );
   }
