@@ -73,7 +73,7 @@ A missing check-in is not treated as a completed day. The weekly target is a per
 2. Add tasks with priority and optional due date.
 3. Move tasks among open, doing and done. Edit task title, priority and deadline from task details.
 4. Add subtasks and check them off.
-5. Start the project timer from its Time tab. You can optionally associate the session with a task, choose a programming language/tool and enter a short work description.
+5. Start the project timer from its Time tab. You can optionally associate the session with a task, choose a programming language/tool and enter a short work description. Choose the task from the current project's task list.
 6. Stop the timer when work ends. Only one project timer may run at once; the active timer survives an app restart.
 7. Project cards show task progress, overdue tasks and tracked time. Analytics groups stopped work logs by project, task and language where those tags were supplied.
 
@@ -85,7 +85,7 @@ Goals can have a category, priority, period, target date, notes and milestones. 
 Journal entries can include reflections, achievements, lessons learned and tomorrow's priorities. Mood and productivity are optional ratings from 1 to 5. Entries can be edited or deleted.
 
 ## 10. Analytics and CSV export
-Analytics offers preset 7-, 30-, 90- and 365-day periods for activity reporting. It also includes all-time progress summaries for books, goals, milestones, projects and tasks.
+Analytics offers preset 7-, 30-, 90- and 365-day periods and a custom date range of up to 366 days for activity reporting. It also includes all-time progress summaries for books, goals, milestones, projects and tasks.
 
 Use **Export CSV report** to open Android's share sheet and choose a spreadsheet or file-storage destination. CSV export is user-initiated; the app does not upload the report to WilK Tech or another server.
 
