@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+
+import '../../core/widgets/app_widgets.dart';
 import '../../core/database/app_database.dart';
 import '../../core/notifications/notification_service.dart';
 
@@ -160,46 +162,162 @@ class _StudyPageState extends State<StudyPage> {
   }
 
   @override
-  Widget build(BuildContext context)=>Column(children:[
-    Padding(padding:const EdgeInsets.all(12),child:FilledButton.icon(
-      onPressed:()=>editSession(),icon:const Icon(Icons.add),label:const Text('Schedule session'))),
-    Expanded(child:FutureBuilder<List<Map<String,Object?>>>(future:sessions,builder:(ctx,s){
-      if(s.hasError)return Center(child:TextButton(onPressed:refresh,child:const Text('Could not load study sessions — retry')));
-      if(!s.hasData)return const Center(child:CircularProgressIndicator());
-      if(s.data!.isEmpty)return const Center(child:Text('No study sessions yet'));
-      final rows=s.data!;
-      final planned=rows.where((r)=>r['status']=='planned').length;
-      final completed=rows.where((r)=>r['status']=='completed').length;
-      return ListView(padding:const EdgeInsets.fromLTRB(12,0,12,12),children:[
-        Card(child:ListTile(
-          leading:const Icon(Icons.school_outlined),
-          title:const Text('Study overview'),
-          subtitle:Text('$planned planned · $completed completed sessions'),
-        )),
-        for(final item in rows)Card(child:ListTile(
-          title:Text(item['title'] as String),
-          subtitle:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-            Text('${item['subject']} · ${DateTime.parse(item['starts_at'] as String).toLocal().toString().substring(0,16)}'),
-            Text('${item['status']} · ${DateTime.parse(item['ends_at'] as String).difference(DateTime.parse(item['starts_at'] as String)).inMinutes} planned min${item['actual_minutes']==null?'':' · ${item['actual_minutes']} actual min'}'),
-            if((item['notes'] as String? ?? '').isNotEmpty)Text(item['notes'] as String),
-          ]),
-          isThreeLine:true,
-          trailing:PopupMenuButton<String>(
-            onSelected:(v){
-              if(v=='edit')editSession(item);
-              if(v=='complete')complete(item);
-              if(v=='reopen')reopen(item['id'] as int);
-              if(v=='delete')remove(item['id'] as int);
-            },
-            itemBuilder:(_)=>[
-              const PopupMenuItem(value:'edit',child:Text('Edit session')),
-              if(item['status']=='planned')const PopupMenuItem(value:'complete',child:Text('Mark complete')),
-              if(item['status']=='completed')const PopupMenuItem(value:'reopen',child:Text('Reopen')),
-              const PopupMenuItem(value:'delete',child:Text('Delete')),
+  Widget build(BuildContext context) {
+    return FutureBuilder<List<Map<String,Object?>>>(
+      future: sessions,
+      builder: (ctx, snapshot) {
+        if (snapshot.hasError) {
+          return AppErrorState(
+            message: 'Study sessions could not be loaded. Your saved data is unchanged.',
+            onRetry: refresh,
+          );
+        }
+        if (!snapshot.hasData) return const AppLoadingState();
+        final rows = snapshot.data!;
+        final planned = rows.where((r) => r['status'] == 'planned').length;
+        final completed = rows.where((r) => r['status'] == 'completed').length;
+        final actualMinutes = rows.fold<int>(
+          0,
+          (sum, r) => sum + ((r['actual_minutes'] as num?)?.toInt() ?? 0),
+        );
+        return ListView(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
+          children: [
+            const AppPageHeader(
+              eyebrow: 'LEARN',
+              title: 'Study planner',
+              subtitle: 'Plan focused sessions and measure the time you actually study.',
+              icon: Icons.school_rounded,
+            ),
+            const SizedBox(height: 14),
+            Row(
+              children: [
+                Expanded(
+                  child: AppMetricCard(
+                    label: 'Planned sessions',
+                    value: '$planned',
+                    icon: Icons.event_note_rounded,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: AppMetricCard(
+                    label: 'Completed',
+                    value: '$completed',
+                    icon: Icons.check_circle_outline_rounded,
+                    accent: Theme.of(context).colorScheme.tertiary,
+                  ),
+                ),
+              ],
+            ),
+            if (actualMinutes > 0) ...[
+              const SizedBox(height: 2),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                child: Text(
+                  'Recorded study time: $actualMinutes actual minutes',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ),
             ],
-          ),
-        )),
-      ]);
-    })),
-  ]);
+            const SizedBox(height: 18),
+            AppSectionHeader(
+              title: 'Study sessions',
+              subtitle: '\${rows.length} sessions saved on this device',
+              action: FilledButton.icon(
+                onPressed: () => editSession(),
+                icon: const Icon(Icons.add_rounded, size: 18),
+                label: const Text('Add'),
+              ),
+            ),
+            const SizedBox(height: 10),
+            if (rows.isEmpty)
+              AppEmptyState(
+                icon: Icons.menu_book_rounded,
+                title: 'No study sessions yet',
+                message: 'Add your first session to start building a consistent study routine.',
+                actionLabel: 'Schedule session',
+                onAction: () => editSession(),
+              ),
+            for (final item in rows) ...[
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 13, 8, 13),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              item['title'] as String,
+                              style: Theme.of(context).textTheme.titleMedium,
+                            ),
+                          ),
+                          AppStatusChip(
+                            label: (item['status'] as String? ?? 'planned'),
+                            status: item['status'] as String?,
+                          ),
+                          PopupMenuButton<String>(
+                            tooltip: 'Session actions',
+                            onSelected: (v) {
+                              if (v == 'edit') editSession(item);
+                              if (v == 'complete') complete(item);
+                              if (v == 'reopen') reopen(item['id'] as int);
+                              if (v == 'delete') remove(item['id'] as int);
+                            },
+                            itemBuilder: (_) => [
+                              const PopupMenuItem(value: 'edit', child: Text('Edit session')),
+                              if (item['status'] == 'planned')
+                                const PopupMenuItem(value: 'complete', child: Text('Mark complete')),
+                              if (item['status'] == 'completed')
+                                const PopupMenuItem(value: 'reopen', child: Text('Reopen')),
+                              const PopupMenuItem(value: 'delete', child: Text('Delete')),
+                            ],
+                          ),
+                        ],
+                      ),
+                      Text(
+                        item['subject'] as String? ?? 'General study',
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          color: Theme.of(context).colorScheme.primary,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(height: 9),
+                      Wrap(
+                        spacing: 14,
+                        runSpacing: 7,
+                        children: [
+                          _StudyMeta(
+                            icon: Icons.calendar_today_outlined,
+                            label: DateTime.parse(item['starts_at'] as String)
+                                .toLocal().toString().substring(0, 16),
+                          ),
+                          _StudyMeta(
+                            icon: Icons.timer_outlined,
+                            label: '\${DateTime.parse(item['ends_at'] as String).difference(DateTime.parse(item['starts_at'] as String)).inMinutes} planned min',
+                          ),
+                          if (item['actual_minutes'] != null)
+                            _StudyMeta(
+                              icon: Icons.check_circle_outline,
+                              label: '\${item['actual_minutes']} actual min',
+                            ),
+                        ],
+                      ),
+                      if ((item['notes'] as String? ?? '').trim().isNotEmpty) ...[
+                        const SizedBox(height: 8),
+                        Text(item['notes'] as String,
+                            style: Theme.of(context).textTheme.bodySmall),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ],
+        );
+      },
+    );
+  }
 }
