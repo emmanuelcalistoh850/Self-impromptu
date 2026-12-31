@@ -1,0 +1,165 @@
+import 'package:flutter/material.dart';
+import 'project_repository.dart';
+
+class ProjectsPage extends StatefulWidget {
+  const ProjectsPage({super.key});
+  @override
+  State<ProjectsPage> createState()=>_ProjectsPageState();
+}
+class _ProjectsPageState extends State<ProjectsPage> {
+  final repo=ProjectRepository();
+  late Future<List<Map<String,Object?>>> rows;
+  @override
+  void initState(){super.initState();rows=repo.projects();}
+  void refresh(){if(mounted)setState(()=>rows=repo.projects());}
+  Future<void> add() async {
+    final data=await entryDialog(context,'New project',withNotes:true);
+    if(data==null)return;
+    try{await repo.createProject(data['title']!,data['notes']??'');refresh();}catch(e){if(mounted)showError(context,e);}
+  }
+  @override
+  Widget build(BuildContext context)=>Column(children:[
+    Padding(padding:const EdgeInsets.all(12),child:FilledButton.icon(onPressed:add,icon:const Icon(Icons.add),label:const Text('New project'))),
+    Expanded(child:FutureBuilder<List<Map<String,Object?>>>(future:rows,builder:(ctx,s){
+      if(s.hasError)return Center(child:TextButton(onPressed:refresh,child:const Text('Retry')));
+      if(!s.hasData)return const Center(child:CircularProgressIndicator());
+      if(s.data!.isEmpty)return const Center(child:Text('No projects yet.'));
+      return ListView(padding:const EdgeInsets.all(12),children:[
+        for(final p in s.data!) Card(child:ListTile(
+          title:Text(p['title'] as String),
+          subtitle:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+            Text("${p['status']} · ${p['completed']}/${p['total']} tasks"),
+            LinearProgressIndicator(value:(p['total'] as int)==0?0:(p['completed'] as int)/(p['total'] as int)),
+          ]),
+          onTap:()async{await Navigator.of(context).push(MaterialPageRoute(builder:(_)=>ProjectDetail(project:p)));refresh();},
+        )),
+      ]);
+    })),
+  ]);
+}
+
+void showError(BuildContext context,Object e)=>ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('$e')));
+
+Future<Map<String,String>?> entryDialog(BuildContext context,String title,{bool withNotes=false,bool task=false,String initialNotes=''}) async {
+  String name='',notes=initialNotes,priority='medium';
+  DateTime? due;
+  final key=GlobalKey<FormState>();
+  return showDialog<Map<String,String>>(context:context,builder:(ctx)=>StatefulBuilder(builder:(ctx,set){
+    return AlertDialog(title:Text(title),content:SingleChildScrollView(child:Form(key:key,child:Column(mainAxisSize:MainAxisSize.min,children:[
+      TextFormField(decoration:const InputDecoration(labelText:'Title'),onChanged:(v)=>name=v,
+        validator:(v)=>(v??'').trim().isEmpty?'Title required':null),
+      if(withNotes)TextFormField(initialValue:initialNotes,decoration:const InputDecoration(labelText:'Notes'),onChanged:(v)=>notes=v),
+      if(task)...[
+        DropdownButtonFormField<String>(value:priority,decoration:const InputDecoration(labelText:'Priority'),
+          items:[for(final v in ['low','medium','high'])DropdownMenuItem(value:v,child:Text(v))],onChanged:(v)=>set(()=>priority=v!)),
+        TextButton(onPressed:()async{
+          final d=await showDatePicker(context:ctx,initialDate:due??DateTime.now(),firstDate:DateTime(2000),lastDate:DateTime(2100));
+          if(d!=null&&ctx.mounted)set(()=>due=d);
+        },child:Text(due==null?'Set deadline':due!.toIso8601String().split('T').first)),
+        if(due!=null)TextButton(onPressed:()=>set(()=>due=null),child:const Text('Clear deadline')),
+      ],
+    ]))),actions:[
+      TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Cancel')),
+      FilledButton(onPressed:(){if(key.currentState!.validate())Navigator.pop(ctx,{'title':name.trim(),'notes':notes,'priority':priority,if(due!=null)'due':due!.toIso8601String().split('T').first});},child:const Text('Save')),
+    ]);
+  }));
+}
+
+class ProjectDetail extends StatefulWidget {
+  final Map<String,Object?> project;
+  const ProjectDetail({super.key,required this.project});
+  @override
+  State<ProjectDetail> createState()=>_ProjectDetailState();
+}
+class _ProjectDetailState extends State<ProjectDetail> {
+  final repo=ProjectRepository();
+  late Future<List<Map<String,Object?>>> tasks;
+  late Future<List<Map<String,Object?>>> logs;
+  int get id=>widget.project['id'] as int;
+  @override
+  void initState(){super.initState();reload();}
+  void reload(){if(mounted)setState((){tasks=repo.tasks(id);logs=repo.logs(id);});}
+  Future<void> run(Future<void> Function() action)async{
+    try{await action();reload();}catch(e){if(mounted)showError(context,e);}
+  }
+  Future<void> addTask()async{
+    final d=await entryDialog(context,'New task',task:true);
+    if(d!=null)await run(()=>repo.addTask(id,d['title']!,d['priority']!,d['due']));
+  }
+  Future<void> editProject()async{
+    String status=widget.project['status'] as String,notes=widget.project['notes'] as String? ?? '';
+    final ok=await showDialog<bool>(context:context,builder:(ctx)=>StatefulBuilder(builder:(ctx,set)=>AlertDialog(
+      title:const Text('Project settings'),content:Column(mainAxisSize:MainAxisSize.min,children:[
+        DropdownButtonFormField<String>(value:status,items:[for(final s in ['active','completed','archived'])DropdownMenuItem(value:s,child:Text(s))],onChanged:(v)=>set(()=>status=v!)),
+        TextFormField(initialValue:notes,decoration:const InputDecoration(labelText:'Notes'),onChanged:(v)=>notes=v),
+      ]),actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Cancel')),FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Save'))],
+    )));
+    if(ok==true)await run(() async {await repo.updateProject(id,status,notes);widget.project['status']=status;widget.project['notes']=notes;});
+  }
+  @override
+  Widget build(BuildContext context)=>DefaultTabController(length:3,child:Scaffold(
+    appBar:AppBar(title:Text(widget.project['title'] as String),actions:[IconButton(onPressed:editProject,icon:const Icon(Icons.settings_outlined))],
+      bottom:const TabBar(tabs:[Tab(text:'Board'),Tab(text:'Time'),Tab(text:'Notes')])),
+    body:TabBarView(children:[
+      FutureBuilder<List<Map<String,Object?>>>(future:tasks,builder:(ctx,s){
+        if(s.hasError)return Center(child:TextButton(onPressed:reload,child:const Text('Retry')));
+        if(!s.hasData)return const Center(child:CircularProgressIndicator());
+        return ListView(padding:const EdgeInsets.all(12),children:[
+          FilledButton.icon(onPressed:addTask,icon:const Icon(Icons.add),label:const Text('Add task')),
+          for(final status in ['open','doing','done']) ...[
+            Padding(padding:const EdgeInsets.only(top:16),child:Text(status.toUpperCase(),style:Theme.of(context).textTheme.titleMedium)),
+            for(final t in s.data!.where((t)=>t['status']==status))
+              Card(child:ListTile(title:Text(t['title'] as String),subtitle:Text("${t['priority']} · ${t['due_at']??'No deadline'}"),
+                onTap:()async{await Navigator.of(context).push(MaterialPageRoute(builder:(_)=>TaskDetail(task:t)));reload();},
+                trailing:PopupMenuButton<String>(onSelected:(v)=>run(()=>repo.status(t['id'] as int,v)),itemBuilder:(_)=>[
+                  for(final v in ['open','doing','done'])PopupMenuItem(value:v,child:Text(v)),
+                ]))),
+          ],
+        ]);
+      }),
+      FutureBuilder<List<Map<String,Object?>>>(future:logs,builder:(ctx,s){
+        if(s.hasError)return Center(child:TextButton(onPressed:reload,child:const Text('Retry')));
+        if(!s.hasData)return const Center(child:CircularProgressIndicator());
+        final rows=s.data!;
+        final active=rows.any((r)=>r['end_at']==null);
+        return ListView(padding:const EdgeInsets.all(12),children:[
+          FilledButton.icon(onPressed:()=>run(()=>active?repo.stop(id):repo.start(id)),icon:Icon(active?Icons.stop:Icons.play_arrow),label:Text(active?'Stop timer':'Start timer')),
+          for(final r in rows)Card(child:ListTile(title:Text(r['end_at']==null?'Running':'Completed'),subtitle:Text("${r['start_at']} → ${r['end_at']??'now'}"))),
+        ]);
+      }),
+      Padding(padding:const EdgeInsets.all(16),child:Text(widget.project['notes'] as String? ?? '')),
+    ]),
+  ));
+}
+
+class TaskDetail extends StatefulWidget {
+  final Map<String,Object?> task;
+  const TaskDetail({super.key,required this.task});
+  @override
+  State<TaskDetail> createState()=>_TaskDetailState();
+}
+class _TaskDetailState extends State<TaskDetail>{
+  final repo=ProjectRepository();
+  int get id=>widget.task['id'] as int;
+  late Future<List<Map<String,Object?>>> rows;
+  @override
+  void initState(){super.initState();rows=repo.subtasks(id);}
+  void reload(){if(mounted)setState(()=>rows=repo.subtasks(id));}
+  Future<void> change(Future<void> Function() f)async{
+    try{await f();reload();}catch(e){if(mounted)showError(context,e);}
+  }
+  Future<void> add()async{
+    final d=await entryDialog(context,'New subtask');
+    if(d!=null)await change(()=>repo.addSubtask(id,d['title']!));
+  }
+  @override
+  Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:Text(widget.task['title'] as String)),
+    body:FutureBuilder<List<Map<String,Object?>>>(future:rows,builder:(ctx,s){
+      if(s.hasError)return Center(child:TextButton(onPressed:reload,child:const Text('Retry')));
+      if(!s.hasData)return const Center(child:CircularProgressIndicator());
+      return ListView(padding:const EdgeInsets.all(12),children:[
+        FilledButton.icon(onPressed:add,icon:const Icon(Icons.add),label:const Text('Add subtask')),
+        for(final r in s.data!)CheckboxListTile(title:Text(r['title'] as String),value:r['done']==1,onChanged:(v)=>change(()=>repo.subtaskDone(r['id'] as int,v??false))),
+      ]);
+    }));
+}
