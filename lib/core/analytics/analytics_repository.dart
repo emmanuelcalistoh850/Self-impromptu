@@ -3,6 +3,9 @@ import '../database/app_database.dart';
 String _dateKey(DateTime value) =>
     '${value.year.toString().padLeft(4, '0')}-${value.month.toString().padLeft(2, '0')}-${value.day.toString().padLeft(2, '0')}';
 
+int calculateStudyDurationMinutes(int scheduledMinutes, int? actualMinutes) =>
+    actualMinutes ?? scheduledMinutes;
+
 DateTime? _parseDate(Object? value) {
   if (value is! String || value.isEmpty) return null;
   return DateTime.tryParse(value)?.toLocal();
@@ -108,7 +111,7 @@ class AnalyticsRepository {
 
     final studyRows = await db.query(
       'study_sessions',
-      columns: ['starts_at', 'ends_at', 'subject'],
+      columns: ['starts_at', 'ends_at', 'subject', 'actual_minutes'],
       where: "status = 'completed'",
     );
     var studyMinutes = 0;
@@ -118,7 +121,10 @@ class AnalyticsRepository {
       final end = _parseDate(row['ends_at']);
       if (start == null || end == null || !end.isAfter(start)) continue;
       final key = _dateKey(start);
-      final minutes = end.difference(start).inMinutes;
+      final scheduledMinutes=end.difference(start).inMinutes;
+      final actualMinutes=(row['actual_minutes'] as num?)?.toInt();
+      final minutes=calculateStudyDurationMinutes(scheduledMinutes,actualMinutes);
+      if(minutes<0)continue;
       if (daily.containsKey(key)) {
         studyMinutes += minutes;
         daily[key]!.studyMinutes += minutes;
@@ -252,10 +258,11 @@ class AnalyticsRepository {
       where: 'date BETWEEN ? AND ?',
       whereArgs: [firstKey, _dateKey(today)],
     );
-    var moodTotal=0, moodCount=0, productivityTotal=0, productivityCount=0;
+    var moodTotal=0, moodCount=0, productivityTotal=0, productivityCount=0, ratedJournalEntries=0;
     for(final row in journalRows){
       final mood=(row['mood'] as num?)?.toInt();
       final productivity=(row['productivity'] as num?)?.toInt();
+      if((mood!=null&&mood>=1&&mood<=5)||(productivity!=null&&productivity>=1&&productivity<=5))ratedJournalEntries++;
       if(mood!=null&&mood>=1&&mood<=5){moodTotal+=mood;moodCount++;}
       if(productivity!=null&&productivity>=1&&productivity<=5){productivityTotal+=productivity;productivityCount++;}
     }
@@ -288,7 +295,7 @@ class AnalyticsRepository {
       journalEntries: journalRows.length,
       averageMood: moodCount==0?0:moodTotal/moodCount,
       averageProductivity: productivityCount==0?0:productivityTotal/productivityCount,
-      ratedJournalEntries: moodCount>productivityCount?moodCount:productivityCount,
+      ratedJournalEntries: ratedJournalEntries,
       studyMinutesBySubject: studyMinutesBySubject,
       codingMinutesByProject: codingMinutesByProject,
       workoutMinutesByActivity: workoutMinutesByActivity,
