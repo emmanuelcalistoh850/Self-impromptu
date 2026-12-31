@@ -114,6 +114,19 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
                   icon: Icons.bedtime_outlined),
               ],
             ),
+            const SizedBox(height: 12),
+            _BreakdownCard(title: 'Study time by subject',
+              values: data.studyMinutesBySubject,
+              color: Theme.of(context).colorScheme.primary,
+              formatDuration: duration),
+            _BreakdownCard(title: 'Programming time by project',
+              values: data.codingMinutesByProject,
+              color: Theme.of(context).colorScheme.secondary,
+              formatDuration: duration),
+            _BreakdownCard(title: 'Exercise time by activity',
+              values: data.workoutMinutesByActivity,
+              color: Theme.of(context).colorScheme.tertiary,
+              formatDuration: duration),
             const SizedBox(height: 20),
             Text('Consistency and progress',
               style: Theme.of(context).textTheme.titleLarge),
@@ -258,6 +271,53 @@ class _ProgressCard extends StatelessWidget {
   ));
 }
 
+class _BreakdownCard extends StatelessWidget {
+  final String title;
+  final Map<String, int> values;
+  final Color color;
+  final String Function(int) formatDuration;
+
+  const _BreakdownCard({
+    required this.title,
+    required this.values,
+    required this.color,
+    required this.formatDuration,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final rows = values.entries.toList()
+      ..sort((a, b) => b.value.compareTo(a.value));
+    final maxValue = rows.isEmpty ? 0 : rows.first.value;
+    return Card(child: Padding(
+      padding: const EdgeInsets.all(14),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(title, style: Theme.of(context).textTheme.titleMedium),
+        const SizedBox(height: 10),
+        if (rows.isEmpty)
+          Text('No records in this period.',
+            style: Theme.of(context).textTheme.bodySmall),
+        for (final row in rows) Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              Expanded(child: Text(row.key,
+                maxLines: 1, overflow: TextOverflow.ellipsis)),
+              Text(formatDuration(row.value),
+                style: Theme.of(context).textTheme.labelLarge),
+            ]),
+            const SizedBox(height: 5),
+            LinearProgressIndicator(
+              value: maxValue == 0 ? 0 : row.value / maxValue,
+              color: color,
+            ),
+          ]),
+        ),
+      ]),
+    ));
+  }
+}
+
 class _SummaryRow extends StatelessWidget {
   final String label;
   final String value;
@@ -281,7 +341,7 @@ class _ActivityChart extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final maxValue = days.fold<int>(0, (max, day) {
-      final value = [day.studyMinutes, day.codingMinutes, day.workoutMinutes]
+      final value = [day.studyMinutes, day.codingMinutes, day.workoutMinutes, day.sleepMinutes]
           .fold<int>(0, (a, b) => a > b ? a : b);
       return value > max ? value : max;
     });
@@ -330,6 +390,8 @@ class _ActivityChart extends StatelessWidget {
                           _bar(day.codingMinutes, scale, colors.secondary),
                           const SizedBox(width: 1),
                           _bar(day.workoutMinutes, scale, colors.tertiary),
+                        const SizedBox(width: 1),
+                        _bar(day.sleepMinutes, scale, colors.onSurfaceVariant),
                         ],
                       )),
                       const SizedBox(height: 7),
@@ -347,13 +409,14 @@ class _ActivityChart extends StatelessWidget {
           legend(colors.primary, 'Study'),
           legend(colors.secondary, 'Programming'),
           legend(colors.tertiary, 'Exercise'),
+          legend(colors.onSurfaceVariant, 'Sleep'),
         ]),
       ]),
     ));
   }
 
   Widget _bar(int value, int maxValue, Color color) => Container(
-    width: 6,
+    width: 4,
     height: value == 0 ? 2 : (value / maxValue * 112).clamp(2.0, 112.0).toDouble(),
     decoration: BoxDecoration(
       color: color,
