@@ -61,6 +61,18 @@ AnalyticsReport report({
 );
 
 void main() {
+  group('Analytics date range calculation', () {
+    test('counts both start and end dates', () {
+      expect(inclusiveAnalyticsDays(DateTime(2026,12,1),DateTime(2026,12,7)),7);
+    });
+    test('same-day range contains one day', () {
+      expect(inclusiveAnalyticsDays(DateTime(2026,12,31,10),DateTime(2026,12,31,23)),1);
+    });
+    test('rejects a reversed date range', () {
+      expect(()=>inclusiveAnalyticsDays(DateTime(2026,12,8),DateTime(2026,12,7)),throwsArgumentError);
+    });
+  });
+
   group('Study duration calculation', () {
     test('uses actual minutes when available', () {
       expect(calculateStudyDurationMinutes(60, 42), 42);
