@@ -593,15 +593,94 @@ class _TaskDetailState extends State<TaskDetail>{
     }catch(e){if(mounted)showError(context,e);}
   }
   @override
-  Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:Text(widget.task['title'] as String),actions:[
-    IconButton(tooltip:'Edit task',onPressed:editTask,icon:const Icon(Icons.edit_outlined)),
-  ]),
-    body:FutureBuilder<List<Map<String,Object?>>>(future:rows,builder:(ctx,s){
-      if(s.hasError)return Center(child:TextButton(onPressed:reload,child:const Text('Retry')));
-      if(!s.hasData)return const Center(child:CircularProgressIndicator());
-      return ListView(padding:const EdgeInsets.all(12),children:[
-        FilledButton.icon(onPressed:add,icon:const Icon(Icons.add),label:const Text('Add subtask')),
-        for(final r in s.data!)CheckboxListTile(title:Text(r['title'] as String),value:r['done']==1,onChanged:(v)=>change(()=>repo.subtaskDone(r['id'] as int,v??false))),
-      ]);
-    }));
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(widget.task['title'] as String),
+        actions: [
+          IconButton(
+            tooltip: 'Edit task',
+            onPressed: editTask,
+            icon: const Icon(Icons.edit_outlined),
+          ),
+        ],
+      ),
+      body: FutureBuilder<List<Map<String,Object?>>>(
+        future: rows,
+        builder: (ctx, snapshot) {
+          if (snapshot.hasError) {
+            return AppErrorState(
+              message: 'Subtasks could not be loaded.',
+              onRetry: reload,
+            );
+          }
+          if (!snapshot.hasData) return const AppLoadingState();
+          final subtaskRows = snapshot.data!;
+          final done = subtaskRows.where((r) => r['done'] == 1).length;
+          return ListView(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
+            children: [
+              AppPageHeader(
+                eyebrow: 'TASK DETAILS',
+                title: widget.task['title'] as String,
+                subtitle: 'Break this task into smaller, checkable steps.',
+                icon: Icons.checklist_rounded,
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: AppMetricCard(
+                      label: 'Subtasks complete',
+                      value: '$done / ${subtaskRows.length}',
+                      icon: Icons.task_alt_rounded,
+                      accent: Theme.of(context).colorScheme.tertiary,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: AppMetricCard(
+                      label: 'Remaining',
+                      value: '${subtaskRows.length - done}',
+                      icon: Icons.pending_actions_outlined,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              AppSectionHeader(
+                title: 'Subtasks',
+                subtitle: 'Tick each step when it is complete',
+                action: FilledButton.icon(
+                  onPressed: add,
+                  icon: const Icon(Icons.add_rounded, size: 18),
+                  label: const Text('Add'),
+                ),
+              ),
+              const SizedBox(height: 8),
+              if (subtaskRows.isEmpty)
+                AppEmptyState(
+                  icon: Icons.playlist_add_check_rounded,
+                  title: 'No subtasks added',
+                  message: 'Add the next small action needed to finish this task.',
+                  actionLabel: 'Add subtask',
+                  onAction: () => add(),
+                ),
+              for (final item in subtaskRows)
+                Card(
+                  child: CheckboxListTile(
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 3),
+                    title: Text(item['title'] as String),
+                    value: item['done'] == 1,
+                    onChanged: (v) => change(
+                      () => repo.subtaskDone(item['id'] as int, v ?? false),
+                    ),
+                  ),
+                ),
+            ],
+          );
+        },
+      ),
+    );
+  }
 }
