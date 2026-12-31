@@ -12,4 +12,24 @@ void main() {
     expect(schema, contains('ON DELETE CASCADE'));
     expect(schema, contains('UNIQUE(habit_id,date)'));
   });
+
+  test('Version 2 migration adds project task fields and subtasks', () {
+    final migration=AppDatabase.projectV2.join('\n');
+    expect(migration,contains("ALTER TABLE tasks ADD COLUMN priority"));
+    expect(migration,contains("ALTER TABLE projects ADD COLUMN notes"));
+    expect(migration,contains("CREATE TABLE subtasks"));
+  });
+
+  test('Version 3 migration adds goal metadata and journal sections', () {
+    final migration=AppDatabase.goalsV3.join('\n');
+    expect(migration,contains("ALTER TABLE goals ADD COLUMN category"));
+    expect(migration,contains("CREATE TABLE milestones"));
+    expect(migration,contains("ALTER TABLE journal ADD COLUMN achievements"));
+  });
+
+  test('Version 4 migration adds constrained journal ratings', () {
+    final migration=AppDatabase.journalV4.join('\n');
+    expect(migration,contains("mood INTEGER CHECK(mood IS NULL OR mood BETWEEN 1 AND 5)"));
+    expect(migration,contains("productivity INTEGER CHECK(productivity IS NULL OR productivity BETWEEN 1 AND 5)"));
+  });
 }
