@@ -109,18 +109,36 @@ class AnalyticsReport {
 }
 
 class AnalyticsRepository {
-  Future<AnalyticsReport> load({int days = 7}) async {
-    if (days < 7 || days > 365) {
-      throw ArgumentError.value(days, 'days', 'Must be between 7 and 365');
+  Future<AnalyticsReport> load({
+    int days = 7,
+    DateTime? startDate,
+    DateTime? endDate,
+  }) async {
+    final now=DateTime.now();
+    final today=DateTime(now.year,now.month,now.day);
+    final hasCustomRange=startDate!=null||endDate!=null;
+    if(!hasCustomRange&&(days<7||days>365)){
+      throw ArgumentError.value(days,'days','Must be between 7 and 365');
     }
 
+    final firstDay=hasCustomRange
+      ? DateTime((startDate??today.subtract(Duration(days:days-1))).year,
+          (startDate??today.subtract(Duration(days:days-1))).month,
+          (startDate??today.subtract(Duration(days:days-1))).day)
+      : today.subtract(Duration(days:days-1));
+    final lastDay=hasCustomRange
+      ? DateTime((endDate??today).year,(endDate??today).month,(endDate??today).day)
+      : today;
+    if(firstDay.isAfter(lastDay))throw ArgumentError('Start date must not be after end date.');
+    if(lastDay.isAfter(today))throw ArgumentError('End date must not be in the future.');
+    final periodDays=lastDay.difference(firstDay).inDays+1;
+    if(periodDays<1||periodDays>366)throw ArgumentError('Selected range must contain 1–366 days.');
+
     final db = await AppDatabase.instance.database;
-    final today = DateTime.now();
-    final firstDay = DateTime(today.year, today.month, today.day)
-        .subtract(Duration(days: days - 1));
     final firstKey = _dateKey(firstDay);
+    final lastKey = _dateKey(lastDay);
     final daily = <String, DailyAnalytics>{};
-    for (var i = 0; i < days; i++) {
+    for (var i = 0; i < periodDays; i++) {
       final date = firstDay.add(Duration(days: i));
       daily[_dateKey(date)] = DailyAnalytics(date);
     }
@@ -299,7 +317,7 @@ class AnalyticsRepository {
       'journal',
       columns: ['id','mood','productivity'],
       where: 'date BETWEEN ? AND ?',
-      whereArgs: [firstKey, _dateKey(today)],
+      whereArgs: [firstKey, lastKey],
     );
     var moodTotal=0, moodCount=0, productivityTotal=0, productivityCount=0, ratedJournalEntries=0;
     for(final row in journalRows){
@@ -313,7 +331,7 @@ class AnalyticsRepository {
     final habitRate =
         habitChecks == 0 ? 0.0 : habitsCompleted / habitChecks;
     return AnalyticsReport(
-      periodDays: days,
+      periodDays: periodDays,
       daily: daily.values.toList(),
       studyMinutes: studyMinutes,
       codingMinutes: codingMinutes,
