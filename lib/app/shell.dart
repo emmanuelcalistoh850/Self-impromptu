@@ -210,7 +210,7 @@ class _HomeState extends State<_Home> {
                           child: const Row(mainAxisSize: MainAxisSize.min, children: [
                             Icon(Icons.play_arrow_rounded, size: 19),
                             SizedBox(width: 6),
-                            Text('Start a study session'),
+                            Text('Open study planner'),
                           ]),
                         ),
                       ],
@@ -240,9 +240,9 @@ class _HomeState extends State<_Home> {
                   physics: const NeverScrollableScrollPhysics(),
                   crossAxisSpacing: 10,
                   mainAxisSpacing: 10,
-                  childAspectRatio: 1.52,
+                  childAspectRatio: 1.4,
                   children: [
-                    _StatCard(label: 'Study sessions', value: values['study'], icon: Icons.menu_book_rounded, tint: const Color(0xFFEAF0FB)),
+                    _StatCard(label: 'Planned sessions', value: values['study'], icon: Icons.menu_book_rounded, tint: const Color(0xFFEAF0FB)),
                     _StatCard(label: 'Active projects', value: values['projects'], icon: Icons.work_outline_rounded, tint: const Color(0xFFFFECEE)),
                     _StatCard(label: 'Active habits', value: values['habits'], icon: Icons.check_circle_outline_rounded, tint: const Color(0xFFE8F5F1)),
                     _StatCard(label: 'Active goals', value: values['goals'], icon: Icons.flag_outlined, tint: const Color(0xFFFFF4E5)),
