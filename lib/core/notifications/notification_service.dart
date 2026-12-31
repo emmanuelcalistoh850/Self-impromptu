@@ -76,6 +76,8 @@ class NotificationService {
     return rows.isEmpty?null:rows.first['value'] as String?;
   }
 
+  Future<String?> readSetting(String key) => _setting(key);
+
   Future<bool> _enabled(String key) async => (await _setting(key))=='true';
 
   Future<int> _integerSetting(String key,int fallback) async =>
