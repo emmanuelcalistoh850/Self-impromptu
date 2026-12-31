@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+
+import '../../core/widgets/app_widgets.dart';
 import '../../core/database/app_database.dart';
 
 class JournalPage extends StatefulWidget {
@@ -119,32 +121,150 @@ class _JournalPageState extends State<JournalPage> {
   }
 
   @override
-  Widget build(BuildContext context)=>Scaffold(
-    appBar:AppBar(title:const Text('Personal journal')),
-    floatingActionButton:FloatingActionButton(onPressed:()=>edit(),child:const Icon(Icons.add)),
-    body:FutureBuilder<List<Map<String,Object?>>>(future:entries,builder:(context,s){
-      if(s.hasError)return Center(child:TextButton(onPressed:refresh,child:const Text('Could not load journal — retry')));
-      if(!s.hasData)return const Center(child:CircularProgressIndicator());
-      if(s.data!.isEmpty)return const Center(child:Text('No reflections yet.'));
-      return ListView(padding:const EdgeInsets.all(12),children:[
-        for(final e in s.data!) Card(child:ListTile(
-          title:Text(e['date'] as String),
-          subtitle:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-            Text((e['content'] as String).isEmpty?'Journal entry':e['content'] as String,maxLines:2,overflow:TextOverflow.ellipsis),
-            if(e['mood']!=null||e['productivity']!=null)
-              Text('Mood: ${e['mood']??'—'}/5 · Productivity: ${e['productivity']??'—'}/5'),
-          ]),
-          isThreeLine:e['mood']!=null||e['productivity']!=null,
-          onTap:()=>edit(e),
-          trailing:PopupMenuButton<String>(
-            onSelected:(v){if(v=='edit')edit(e);if(v=='delete')remove(e);},
-            itemBuilder:(_)=>const [
-              PopupMenuItem(value:'edit',child:Text('Edit')),
-              PopupMenuItem(value:'delete',child:Text('Delete')),
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Personal journal')),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => edit(),
+        icon: const Icon(Icons.edit_note_rounded),
+        label: const Text('New entry'),
+      ),
+      body: FutureBuilder<List<Map<String,Object?>>>(
+        future: entries,
+        builder: (context, snapshot) {
+          if (snapshot.hasError) {
+            return AppErrorState(
+              message: 'Journal entries could not be loaded. Your saved reflections are unchanged.',
+              onRetry: refresh,
+            );
+          }
+          if (!snapshot.hasData) return const AppLoadingState();
+          final rows = snapshot.data!;
+          final moods = rows.where((r) => r['mood'] != null).toList();
+          final averageMood = moods.isEmpty
+              ? null
+              : moods.fold<int>(0, (sum, r) => sum + (r['mood'] as num).toInt()) /
+                  moods.length;
+          final sevenDaysAgo = DateTime.now().subtract(const Duration(days: 7));
+          final recent = rows.where((r) {
+            final date = DateTime.tryParse(r['date'] as String? ?? '');
+            return date != null && !date.isBefore(sevenDaysAgo);
+          }).length;
+          return ListView(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 100),
+            children: [
+              const AppPageHeader(
+                eyebrow: 'REFLECT & RESET',
+                title: 'Personal journal',
+                subtitle: 'Capture what happened, what you learned and what comes next.',
+                icon: Icons.edit_note_rounded,
+              ),
+              const SizedBox(height: 14),
+              Row(
+                children: [
+                  Expanded(
+                    child: AppMetricCard(
+                      label: 'Total entries',
+                      value: '${rows.length}',
+                      icon: Icons.book_outlined,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: AppMetricCard(
+                      label: 'Last 7 days',
+                      value: '$recent',
+                      icon: Icons.calendar_today_outlined,
+                      accent: Theme.of(context).colorScheme.tertiary,
+                    ),
+                  ),
+                ],
+              ),
+              if (averageMood != null)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(3, 3, 3, 14),
+                  child: Text(
+                    'Average recorded mood: ${averageMood.toStringAsFixed(1)} / 5',
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ),
+              const AppSectionHeader(
+                title: 'Your reflections',
+                subtitle: 'Tap an entry to review or edit it',
+              ),
+              const SizedBox(height: 8),
+              if (rows.isEmpty)
+                AppEmptyState(
+                  icon: Icons.auto_stories_outlined,
+                  title: 'Make your first reflection',
+                  message: 'Write a short review of your day, record a lesson or set an intention for tomorrow.',
+                  actionLabel: 'Write an entry',
+                  onAction: () => edit(),
+                ),
+              for (final e in rows)
+                Card(
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(18),
+                    onTap: () => edit(e),
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(14, 14, 8, 14),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(e['date'] as String,
+                                    style: Theme.of(context).textTheme.titleSmall),
+                              ),
+                              PopupMenuButton<String>(
+                                tooltip: 'Journal entry actions',
+                                onSelected: (v) {
+                                  if (v == 'edit') edit(e);
+                                  if (v == 'delete') remove(e);
+                                },
+                                itemBuilder: (_) => const [
+                                  PopupMenuItem(value: 'edit', child: Text('Edit entry')),
+                                  PopupMenuItem(value: 'delete', child: Text('Delete entry')),
+                                ],
+                              ),
+                            ],
+                          ),
+                          Text(
+                            (e['content'] as String).trim().isEmpty
+                                ? 'Reflection entry'
+                                : e['content'] as String,
+                            maxLines: 3,
+                            overflow: TextOverflow.ellipsis,
+                            style: Theme.of(context).textTheme.bodyMedium,
+                          ),
+                          if (e['mood'] != null || e['productivity'] != null) ...[
+                            const SizedBox(height: 10),
+                            Wrap(
+                              spacing: 7,
+                              runSpacing: 6,
+                              children: [
+                                if (e['mood'] != null)
+                                  AppStatusChip(
+                                    label: 'Mood ${e['mood']} / 5',
+                                    status: 'active',
+                                  ),
+                                if (e['productivity'] != null)
+                                  AppStatusChip(
+                                    label: 'Productivity ${e['productivity']} / 5',
+                                  ),
+                              ],
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
             ],
-          ),
-        )),
-      ]);
-    }),
-  );
+          );
+        },
+      ),
+    );
+  }
 }
