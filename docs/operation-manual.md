@@ -73,11 +73,11 @@ A missing check-in is not treated as a completed day. The weekly target is a per
 2. Add tasks with priority and optional due date.
 3. Move tasks among open, doing and done. Edit task title, priority and deadline from task details.
 4. Add subtasks and check them off.
-5. Start the project timer from its Time tab and stop it when work ends.
-6. Only one project timer may run at once. The active timer survives an app restart.
-7. Project cards show task progress, overdue tasks and tracked time. Analytics uses stopped time logs.
+5. Start the project timer from its Time tab. You can optionally associate the session with a task, choose a programming language/tool and enter a short work description.
+6. Stop the timer when work ends. Only one project timer may run at once; the active timer survives an app restart.
+7. Project cards show task progress, overdue tasks and tracked time. Analytics groups stopped work logs by project, task and language where those tags were supplied.
 
-Current work logs are attributed to projects, not individual tasks or programming languages.
+General project sessions remain valid and can be started without a task or programming language.
 
 ## 9. Goals and journal
 Goals can have a category, priority, period, target date, notes and milestones. Update goal status and milestone completion as progress changes.
