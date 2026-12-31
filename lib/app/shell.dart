@@ -1,3 +1,4 @@
+import '../features/analytics/analytics_page.dart';
 import '../features/goals/goals_page.dart';
 import '../features/journal/journal_page.dart';
 import 'package:flutter/material.dart';
@@ -92,6 +93,10 @@ class _MorePage extends StatelessWidget {
   const _MorePage();
   @override
   Widget build(BuildContext context) => ListView(padding:const EdgeInsets.all(12),children:[
+    Card(child:ListTile(leading:const Icon(Icons.insights_outlined),title:const Text('Analytics & reports'),
+      subtitle:const Text('Study, programming, fitness, sleep and progress'),
+      trailing:const Icon(Icons.chevron_right),
+      onTap:()=>Navigator.of(context).push(MaterialPageRoute(builder:(_)=>const AnalyticsPage())))),
     Card(child:ListTile(leading:const Icon(Icons.flag_outlined),title:const Text('Goals'),
       subtitle:const Text('Targets and milestones'),trailing:const Icon(Icons.chevron_right),
       onTap:()=>Navigator.of(context).push(MaterialPageRoute(builder:(_)=>const GoalsPage())))),
