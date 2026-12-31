@@ -45,6 +45,18 @@ AnalyticsReport report({
 );
 
 void main() {
+  group('Study duration calculation', () {
+    test('uses actual minutes when available', () {
+      expect(calculateStudyDurationMinutes(60, 42), 42);
+    });
+    test('falls back to planned minutes for legacy sessions', () {
+      expect(calculateStudyDurationMinutes(60, null), 60);
+    });
+    test('preserves an actual zero-minute result', () {
+      expect(calculateStudyDurationMinutes(60, 0), 0);
+    });
+  });
+
   group('AnalyticsReport rates', () {
     test('calculates completion ratios from stored counts', () {
       final value = report(
