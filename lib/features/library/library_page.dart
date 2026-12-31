@@ -204,7 +204,7 @@ class _LibraryPageState extends State<LibraryPage> {
                 Expanded(
                   child: AppMetricCard(
                     label: 'Books saved',
-                    value: '\${rows.length}',
+                    value: '${rows.length}',
                     icon: Icons.library_books_outlined,
                   ),
                 ),
@@ -243,7 +243,7 @@ class _LibraryPageState extends State<LibraryPage> {
             for (final group in groups.entries) ...[
               AppSectionHeader(
                 title: group.key,
-                subtitle: '\${group.value.length} \${group.value.length == 1 ? 'book' : 'books'}',
+                subtitle: '${group.value.length} ${group.value.length == 1 ? 'book' : 'books'}',
               ),
               const SizedBox(height: 7),
               for (final book in group.value)
@@ -307,8 +307,8 @@ class _LibraryPageState extends State<LibraryPage> {
                               const Spacer(),
                               Text(
                                 (book['total_pages'] as int? ?? 0) > 0
-                                    ? '\${book['current_page']} / \${book['total_pages']} pages'
-                                    : '\${((book['progress'] as num) * 100).round()}% complete',
+                                    ? '${book['current_page']} / ${book['total_pages']} pages'
+                                    : '${((book['progress'] as num) * 100).round()}% complete',
                                 style: Theme.of(context).textTheme.bodySmall,
                               ),
                             ],
