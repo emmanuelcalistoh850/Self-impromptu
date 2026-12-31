@@ -1,4 +1,5 @@
 import '../features/analytics/analytics_page.dart';
+import '../features/reminders/reminder_settings_page.dart';
 import '../features/backup/backup_restore_page.dart';
 import '../features/goals/goals_page.dart';
 import '../features/journal/journal_page.dart';
@@ -110,6 +111,9 @@ class _MorePage extends StatelessWidget {
     Card(child:ListTile(leading:const Icon(Icons.local_library_outlined),title:const Text('Library'),
       subtitle:const Text('Books and reading progress'),trailing:const Icon(Icons.chevron_right),
       onTap:()=>Navigator.of(context).push(MaterialPageRoute(builder:(_)=>const LibraryPage())))),
+    Card(child:ListTile(leading:const Icon(Icons.notifications_active_outlined),title:const Text('Reminders'),
+      subtitle:const Text('Study sessions, habits and project deadlines'),trailing:const Icon(Icons.chevron_right),
+      onTap:()=>Navigator.of(context).push(MaterialPageRoute(builder:(_)=>const ReminderSettingsPage())))),
     Card(child:ListTile(leading:const Icon(Icons.backup_outlined),title:const Text('Backup & restore'),
       subtitle:const Text('Protect or recover your offline data'),trailing:const Icon(Icons.chevron_right),
       onTap:()=>Navigator.of(context).push(MaterialPageRoute(builder:(_)=>const BackupRestorePage())))),
