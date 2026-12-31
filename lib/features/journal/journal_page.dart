@@ -155,7 +155,7 @@ class _JournalPageState extends State<JournalPage> {
             children: [
               const AppPageHeader(
                 eyebrow: 'REFLECT & RESET',
-                title: 'Personal journal',
+                title: 'Daily reflections',
                 subtitle: 'Capture what happened, what you learned and what comes next.',
                 icon: Icons.edit_note_rounded,
               ),
