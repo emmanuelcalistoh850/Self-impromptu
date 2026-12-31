@@ -30,6 +30,7 @@ class _ProjectsPageState extends State<ProjectsPage> {
           title:Text(p['title'] as String),
           subtitle:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
             Text("${p['status']} · ${p['completed']}/${p['total']} tasks · ${p['overdue']} overdue"),
+            Text("Tracked: ${(p['tracked_minutes'] as num? ?? 0).toInt()~/60}h ${(p['tracked_minutes'] as num? ?? 0).toInt()%60}m"),
             LinearProgressIndicator(value:(p['total'] as int)==0?0:(p['completed'] as int)/(p['total'] as int)),
           ]),
           onTap:()async{await Navigator.of(context).push(MaterialPageRoute(builder:(_)=>ProjectDetail(project:p)));refresh();},
