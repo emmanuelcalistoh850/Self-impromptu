@@ -42,6 +42,9 @@ class AnalyticsReport {
   final int totalTasks;
   final int completedTasks;
   final int journalEntries;
+  final double averageMood;
+  final double averageProductivity;
+  final int ratedJournalEntries;
   final Map<String, int> studyMinutesBySubject;
   final Map<String, int> codingMinutesByProject;
   final Map<String, int> workoutMinutesByActivity;
@@ -68,6 +71,9 @@ class AnalyticsReport {
     required this.totalTasks,
     required this.completedTasks,
     required this.journalEntries,
+    required this.averageMood,
+    required this.averageProductivity,
+    required this.ratedJournalEntries,
     required this.studyMinutesBySubject,
     required this.codingMinutesByProject,
     required this.workoutMinutesByActivity,
@@ -242,10 +248,17 @@ class AnalyticsRepository {
 
     final journalRows = await db.query(
       'journal',
-      columns: ['id'],
+      columns: ['id','mood','productivity'],
       where: 'date BETWEEN ? AND ?',
       whereArgs: [firstKey, _dateKey(today)],
     );
+    var moodTotal=0, moodCount=0, productivityTotal=0, productivityCount=0;
+    for(final row in journalRows){
+      final mood=(row['mood'] as num?)?.toInt();
+      final productivity=(row['productivity'] as num?)?.toInt();
+      if(mood!=null&&mood>=1&&mood<=5){moodTotal+=mood;moodCount++;}
+      if(productivity!=null&&productivity>=1&&productivity<=5){productivityTotal+=productivity;productivityCount++;}
+    }
 
     final habitRate =
         habitChecks == 0 ? 0.0 : habitsCompleted / habitChecks;
@@ -273,6 +286,9 @@ class AnalyticsRepository {
       totalTasks: taskRows.length,
       completedTasks: completedTasks,
       journalEntries: journalRows.length,
+      averageMood: moodCount==0?0:moodTotal/moodCount,
+      averageProductivity: productivityCount==0?0:productivityTotal/productivityCount,
+      ratedJournalEntries: moodCount>productivityCount?moodCount:productivityCount,
       studyMinutesBySubject: studyMinutesBySubject,
       codingMinutesByProject: codingMinutesByProject,
       workoutMinutesByActivity: workoutMinutesByActivity,
