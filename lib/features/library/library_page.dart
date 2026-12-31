@@ -250,6 +250,9 @@ class _LibraryPageState extends State<LibraryPage> {
                 actionLabel: 'Import a book',
                 onAction: importBook,
               ),
+            const AppSectionHeader(title: 'Reading categories', subtitle: 'Only categories with unfinished books enter the timetable.'),
+            for (final category in readingCategories)
+              ListTile(leading: const Icon(Icons.category_outlined), title: Text(category), subtitle: Text('${groups[category]?.length ?? 0} books')),
             for (final group in groups.entries) ...[
               AppSectionHeader(
                 title: group.key,
