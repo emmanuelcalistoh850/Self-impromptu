@@ -6,6 +6,13 @@ String _dateKey(DateTime value) =>
 int calculateStudyDurationMinutes(int scheduledMinutes, int? actualMinutes) =>
     actualMinutes ?? scheduledMinutes;
 
+int inclusiveAnalyticsDays(DateTime start,DateTime end) {
+  final first=DateTime(start.year,start.month,start.day);
+  final last=DateTime(end.year,end.month,end.day);
+  if(last.isBefore(first))throw ArgumentError('Start date must not be after end date.');
+  return last.difference(first).inDays+1;
+}
+
 DateTime? _parseDate(Object? value) {
   if (value is! String || value.isEmpty) return null;
   return DateTime.tryParse(value)?.toLocal();
@@ -129,9 +136,8 @@ class AnalyticsRepository {
     final lastDay=hasCustomRange
       ? DateTime((endDate??today).year,(endDate??today).month,(endDate??today).day)
       : today;
-    if(firstDay.isAfter(lastDay))throw ArgumentError('Start date must not be after end date.');
+    final periodDays=inclusiveAnalyticsDays(firstDay,lastDay);
     if(lastDay.isAfter(today))throw ArgumentError('End date must not be in the future.');
-    final periodDays=lastDay.difference(firstDay).inDays+1;
     if(periodDays<1||periodDays>366)throw ArgumentError('Selected range must contain 1–366 days.');
 
     final db = await AppDatabase.instance.database;
