@@ -16,39 +16,52 @@ class _GoalsPageState extends State<GoalsPage> {
     return db.rawQuery('SELECT g.*, COUNT(m.id) AS total, COALESCE(SUM(m.done),0) AS done FROM goals g LEFT JOIN milestones m ON m.goal_id=g.id GROUP BY g.id ORDER BY g.id DESC');
   }
   void refresh() { if (mounted) setState(() => goals = load()); }
-  Future<void> addGoal() async {
-    final title = TextEditingController();
-    String category = 'Personal', priority = 'medium', period = 'monthly';
-    DateTime? date;
-    final result = await showDialog<Map<String, Object?>>(context: context, builder: (ctx) =>
-      StatefulBuilder(builder: (ctx, set) => AlertDialog(
-        title: const Text('New goal'),
-        content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
-          TextField(controller: title, decoration: const InputDecoration(labelText: 'Goal title')),
-          DropdownButtonFormField<String>(value: category, decoration: const InputDecoration(labelText: 'Category'),
-            items: ['Personal','Academic','Programming','Fitness','Other'].map((v) => DropdownMenuItem(value:v, child:Text(v))).toList(), onChanged:(v) => set(() => category=v!)),
-          DropdownButtonFormField<String>(value: priority, decoration: const InputDecoration(labelText: 'Priority'),
-            items: ['low','medium','high'].map((v) => DropdownMenuItem(value:v, child:Text(v))).toList(), onChanged:(v) => set(() => priority=v!)),
-          DropdownButtonFormField<String>(value: period, decoration: const InputDecoration(labelText: 'Period'),
-            items: ['daily','weekly','monthly','annual'].map((v) => DropdownMenuItem(value:v, child:Text(v))).toList(), onChanged:(v) => set(() => period=v!)),
-          TextButton(onPressed: () async {
-            final d = await showDatePicker(context: ctx, firstDate: DateTime(2000), lastDate: DateTime(2100), initialDate: date ?? DateTime.now());
-            if (d != null) set(() => date=d);
-          }, child: Text(date == null ? 'Set target date' : 'Target: ${date!.toIso8601String().substring(0,10)}')),
+  Future<void> editGoal([Map<String,Object?>? existing]) async {
+    final title=TextEditingController(text:existing?['title'] as String? ?? '');
+    final notes=TextEditingController(text:existing?['notes'] as String? ?? '');
+    String category=existing?['category'] as String? ?? 'Personal';
+    String priority=existing?['priority'] as String? ?? 'medium';
+    String period=existing?['period'] as String? ?? 'monthly';
+    DateTime? date=DateTime.tryParse(existing?['target_date'] as String? ?? '');
+    final result=await showDialog<Map<String,Object?>>(context:context,builder:(ctx)=>
+      StatefulBuilder(builder:(ctx,set)=>AlertDialog(
+        title:Text(existing==null?'New goal':'Edit goal'),
+        content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
+          TextField(controller:title,decoration:const InputDecoration(labelText:'Goal title')),
+          TextField(controller:notes,maxLines:2,decoration:const InputDecoration(labelText:'Notes (optional)')),
+          DropdownButtonFormField<String>(value:category,decoration:const InputDecoration(labelText:'Category'),
+            items:['Personal','Academic','Programming','Fitness','Other'].map((v)=>DropdownMenuItem(value:v,child:Text(v))).toList(),onChanged:(v)=>set(()=>category=v!)),
+          DropdownButtonFormField<String>(value:priority,decoration:const InputDecoration(labelText:'Priority'),
+            items:['low','medium','high'].map((v)=>DropdownMenuItem(value:v,child:Text(v))).toList(),onChanged:(v)=>set(()=>priority=v!)),
+          DropdownButtonFormField<String>(value:period,decoration:const InputDecoration(labelText:'Period'),
+            items:['daily','weekly','monthly','annual'].map((v)=>DropdownMenuItem(value:v,child:Text(v))).toList(),onChanged:(v)=>set(()=>period=v!)),
+          TextButton(onPressed:()async{
+            final d=await showDatePicker(context:ctx,firstDate:DateTime(2000),lastDate:DateTime(2100),initialDate:date??DateTime.now());
+            if(d!=null&&ctx.mounted)set(()=>date=d);
+          },child:Text(date==null?'Set target date':'Target: ${date!.toIso8601String().substring(0,10)}')),
+          if(date!=null)TextButton(onPressed:()=>set(()=>date=null),child:const Text('Clear target date')),
         ])),
-        actions: [TextButton(onPressed:()=>Navigator.pop(ctx), child:const Text('Cancel')),
+        actions:[
+          TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Cancel')),
           FilledButton(onPressed:(){
-            if (title.text.trim().isEmpty) return;
-            Navigator.pop(ctx, {'title':title.text.trim(),'category':category,'priority':priority,'period':period,'target_date':date?.toIso8601String().substring(0,10)});
-          }, child:const Text('Save'))],
+            if(title.text.trim().isEmpty)return;
+            Navigator.pop(ctx,{'title':title.text.trim(),'notes':notes.text.trim(),'category':category,
+              'priority':priority,'period':period,'target_date':date?.toIso8601String().substring(0,10)});
+          },child:const Text('Save')),
+        ],
       )));
-    title.dispose();
-    if (result != null) {
-      final db = await AppDatabase.instance.database;
-      await db.insert('goals', result);
+    title.dispose();notes.dispose();
+    if(result==null)return;
+    try{
+      final db=await AppDatabase.instance.database;
+      if(existing==null){await db.insert('goals',result);}
+      else{await db.update('goals',result,where:'id=?',whereArgs:[existing['id']]);}
       refresh();
+    }catch(e){
+      if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Could not save goal: $e')));
     }
   }
+  Future<void> addGoal() => editGoal();
   Future<void> detail(Map<String,Object?> goal) async {
     final id = goal['id'] as int;
     await Navigator.of(context).push(MaterialPageRoute(builder: (_) => _GoalDetail(id: id, title: goal['title'] as String)));
@@ -69,7 +82,13 @@ class _GoalsPageState extends State<GoalsPage> {
             if(g['target_date'] != null) Text('Due: ${g['target_date']}'),
             if((g['total'] as int)>0) LinearProgressIndicator(value:(g['done'] as int)/(g['total'] as int)),
             Text("${g['done']}/${g['total']} milestones"),
-          ]), trailing:const Icon(Icons.chevron_right)))]);
+          ]), trailing:PopupMenuButton<String>(
+            onSelected:(v){if(v=='edit')editGoal(g);if(v=='open')detail(g);},
+            itemBuilder:(_)=>const [
+              PopupMenuItem(value:'open',child:Text('Milestones')),
+              PopupMenuItem(value:'edit',child:Text('Edit goal')),
+            ],
+          )))]);
     }),
   );
 }
