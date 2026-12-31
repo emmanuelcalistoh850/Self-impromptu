@@ -305,37 +305,43 @@ class _ActivityChart extends StatelessWidget {
         Text('Recorded minutes by activity · study uses scheduled session length',
           style: Theme.of(context).textTheme.bodySmall),
         const SizedBox(height: 14),
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: SizedBox(
-            width: days.length * 24.0,
-            height: 150,
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [for (final day in days)
-                SizedBox(width: 24, child: Column(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: [
-                    Expanded(child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        _bar(day.studyMinutes, scale, colors.primary),
-                        const SizedBox(width: 1),
-                        _bar(day.codingMinutes, scale, colors.secondary),
-                        const SizedBox(width: 1),
-                        _bar(day.workoutMinutes, scale, colors.tertiary),
-                      ],
-                    )),
-                    const SizedBox(height: 7),
-                    Text(days.length > 7 ? '${day.date.day}' : weekday[day.date.weekday - 1],
-                      style: Theme.of(context).textTheme.labelSmall),
-                  ],
-                )),
-              ],
+        LayoutBuilder(builder: (context, constraints) {
+          final chartWidth = days.length <= 7
+              ? constraints.maxWidth
+              : days.length * 24.0;
+          final slotWidth = chartWidth / days.length;
+          return SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: SizedBox(
+              width: chartWidth,
+              height: 150,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [for (final day in days)
+                  SizedBox(width: slotWidth, child: Column(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      Expanded(child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          _bar(day.studyMinutes, scale, colors.primary),
+                          const SizedBox(width: 1),
+                          _bar(day.codingMinutes, scale, colors.secondary),
+                          const SizedBox(width: 1),
+                          _bar(day.workoutMinutes, scale, colors.tertiary),
+                        ],
+                      )),
+                      const SizedBox(height: 7),
+                      Text(days.length > 7 ? '${day.date.day}' : weekday[day.date.weekday - 1],
+                        style: Theme.of(context).textTheme.labelSmall),
+                    ],
+                  )),
+                ],
+              ),
             ),
-          ),
-        ),
+          );
+        }),
         const SizedBox(height: 12),
         Wrap(spacing: 12, runSpacing: 6, children: [
           legend(colors.primary, 'Study'),
