@@ -21,13 +21,13 @@ void main() {
 
   group('BackupInspection', () {
     test('formats uncompressed size in KB and MB', () {
-      const small=BackupInspection(
+      final small=BackupInspection(
         createdAt:DateTime.utc(2026,12,31),
         databaseVersion:5,
         libraryFileCount:2,
         uncompressedBytes:2048,
       );
-      const large=BackupInspection(
+      final large=BackupInspection(
         createdAt:DateTime.utc(2026,12,31),
         databaseVersion:5,
         libraryFileCount:2,
