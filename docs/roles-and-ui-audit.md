@@ -48,18 +48,18 @@ The UI remediation branch introduces `lib/core/widgets/app_widgets.dart` with:
 - explicit loading and recoverable error states;
 - empty states with a primary action.
 
-The shared pattern has been applied to Study, Habits, Fitness, Reading Library, Projects, Goals and Journal. The screen work preserves existing database/repository operations and existing edit, complete, delete and navigation actions. A responsive component widget test was added for 360 px width and larger text.
+The shared pattern has been applied to Study, Habits, Fitness, Reading Library, Projects (overview, board, time, notes and task detail), Goals (overview and milestone detail), Journal, Analytics, Reminders, and Backup/Restore. The screen work preserves existing database/repository operations and existing edit, complete, delete, timer and navigation actions. Responsive component widget tests were added for 360 px width and larger text.
 
 ## Remaining weaknesses and next work
 
 | Priority | Gap | Required improvement | Acceptance evidence |
 |---|---|---|---|
 | P0 | Physical UI appearance remains unverified | Install a fresh build and inspect Home plus every module on the actual phone | Screenshots / walkthrough at normal and enlarged text |
-| P0 | Deeper Projects routes remain dense | Refresh project board, time tab, project notes and task detail | Create/edit/status/time/subtask workflows pass |
-| P0 | Goals detail and milestone entry remain basic | Add consistent milestone rows, goal progress and action placement | Goal and milestone lifecycle persists |
-| P1 | Journal entry editor needs visual review | Improve field grouping, rating controls, save feedback and delete confirmation | Create/edit/delete and rating reset pass |
-| P1 | Analytics has a dense information surface | Check chart labels, date controls, CSV action and narrow-screen scrolling | Totals reconcile and no horizontal overflow |
-| P1 | Reminders and backup pages require the same design review | Apply shared sections, clear permission explanations and safe restore states | Scheduling and backup/restore device tests pass |
+| P0 | Deeper Projects flows need runtime verification | UI refreshed for board, time tab, notes and task detail; verify end-to-end on phone | Create/edit/status/time/subtask workflows pass on device |
+| P0 | Goal milestone detail needs runtime verification | Milestone checklist, completion and progress layout refreshed | Goal and milestone lifecycle persists on device |
+| P1 | Journal entry editor needs visual review | Review field grouping, rating controls, save feedback and delete confirmation | Create/edit/delete and rating reset pass |
+| P1 | Analytics still needs narrow-screen visual review | Shared header/state and more generous metric card sizing added; verify chart labels, date controls and CSV action | Totals reconcile and no horizontal overflow |
+| P1 | Reminders and backup device tests remain | Shared layouts now distinguish permission state and explain unencrypted backup risk | Scheduling and backup/restore device tests pass |
 | P1 | Accessibility not yet device-verified | Check 1.3–1.5 text scale, contrast, semantics, touch targets and dark mode | No clipped controls or inaccessible actions |
 | P1 | Visual regression coverage is limited | Expand widget tests for empty/error/data states and critical actions; add goldens only where deterministic | Automated tests plus deliberate golden review |
 | P0 | Production acceptance is incomplete | Verify backup round trip, notification delivery/reboot and signed release | Signed APK/AAB and completed acceptance matrix |
