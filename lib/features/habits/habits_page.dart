@@ -172,7 +172,7 @@ class _HabitsPageState extends State<HabitsPage> {
                 Expanded(
                   child: AppMetricCard(
                     label: 'Completed today',
-                    value: '$done / \${rows.length}',
+                    value: '$done / ${rows.length}',
                     icon: Icons.task_alt_rounded,
                     accent: Theme.of(context).colorScheme.tertiary,
                   ),
@@ -201,7 +201,7 @@ class _HabitsPageState extends State<HabitsPage> {
                               style: Theme.of(context).textTheme.titleSmall),
                         ),
                         Text(
-                          '\${(progress * 100).round()}%',
+                          '${(progress * 100).round()}%',
                           style: Theme.of(context).textTheme.titleSmall?.copyWith(
                             color: Theme.of(context).colorScheme.primary,
                             fontWeight: FontWeight.w800,
@@ -257,7 +257,7 @@ class _HabitsPageState extends State<HabitsPage> {
                                     style: Theme.of(context).textTheme.titleSmall),
                                 const SizedBox(height: 3),
                                 Text(
-                                  'Target: \${r['target_days_per_week']} days per week',
+                                  'Target: ${r['target_days_per_week']} days per week',
                                   style: Theme.of(context).textTheme.bodySmall,
                                 ),
                               ],
@@ -281,13 +281,13 @@ class _HabitsPageState extends State<HabitsPage> {
                         child: Row(
                           children: [
                             AppStatusChip(
-                              label: '\${r['streak']} day streak',
+                              label: '${r['streak']} day streak',
                               status: 'high',
                             ),
                             const Spacer(),
                             Flexible(
                               child: Text(
-                                '7d: \${r['week_done']}/\${r['target_days_per_week']} · 30d: \${r['month_done']}/\${habitMonthlyTarget((r['target_days_per_week'] as num).toInt())}',
+                                '7d: ${r['week_done']}/${r['target_days_per_week']} · 30d: ${r['month_done']}/${habitMonthlyTarget((r['target_days_per_week'] as num).toInt())}',
                                 maxLines: 2,
                                 textAlign: TextAlign.end,
                                 overflow: TextOverflow.ellipsis,
