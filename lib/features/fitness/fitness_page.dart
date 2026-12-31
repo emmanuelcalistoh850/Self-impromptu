@@ -1,6 +1,8 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+
+import '../../core/widgets/app_widgets.dart';
 import 'package:sqflite/sqflite.dart';
 import '../../core/database/app_database.dart';
 
@@ -316,52 +318,231 @@ class _FitnessPageState extends State<FitnessPage> {
   }
 
   @override
-  Widget build(BuildContext context) => FutureBuilder<List<Map<String,Object?>>>(future:logs,builder:(ctx,s) {
-    if(s.hasError)return Center(child:TextButton(onPressed:refresh,child:const Text('Retry loading fitness')));
-    if(!s.hasData)return const Center(child:CircularProgressIndicator());
-    final data=s.data!;
-    final today=dayKey(DateTime.now());
-    final minutes=data.where((r)=>r['date']==today).fold<int>(0,(a,r)=>a+(r['duration_minutes'] as int));
-    return ListView(padding:const EdgeInsets.all(12),children:[
-      Card(child:ListTile(leading:const Icon(Icons.fitness_center),title:const Text('Fitness dashboard'),subtitle:Text('Today: $minutes min · ${data.length} sessions total'))),
-      Card(child:ListTile(
-        leading:const Icon(Icons.calendar_today),
-        title:const Text('Weekly programme'),
-        subtitle:Text('Today: ${plan[DateTime.now().weekday-1]}'),
-        trailing:IconButton(tooltip:'Edit weekly programme',onPressed:editPlan,icon:const Icon(Icons.edit_outlined)),
-      )),
-      ExpansionTile(title:const Text('View weekly programme'),children:[
-        for(var i=0;i<7;i++)ListTile(title:Text(weekdays[i]),subtitle:Text(plan[i])),
-      ]),
-      Wrap(spacing:8,children:[
-        FilledButton.icon(onPressed:()=>addWorkout(),icon:const Icon(Icons.add),label:const Text('Log workout')),
-        OutlinedButton.icon(onPressed:()=>editSleep(),icon:const Icon(Icons.bedtime),label:const Text('Log sleep')),
-      ]),
-      const Padding(padding:EdgeInsets.all(12),child:Text('Workout history',style:TextStyle(fontSize:20,fontWeight:FontWeight.bold))),
-      if(data.isEmpty)const Text('No workouts recorded yet.'),
-      for(final r in data)Card(child:ListTile(
-        title:Text(r['activity'] as String),
-        subtitle:Text('${r['date']} · ${r['duration_minutes']} min'
-          '${r['sets']==null?'':' · ${r['sets']} sets'}'
-          '${r['reps']==null?'':' × ${r['reps']} reps'}'
-          '${r['rounds']==null?'':' · ${r['rounds']} rounds'}'
-          '${r['intensity']==null?'':' · intensity ${r['intensity']}/10'}'
-          '${(r['notes'] as String? ?? '').isEmpty?'':'\n${r['notes']}'}'),
-        isThreeLine:(r['notes'] as String? ?? '').isNotEmpty,
-        trailing:PopupMenuButton<String>(
-          onSelected:(v){if(v=='edit')addWorkout(existing:r);if(v=='delete')deleteWorkout(r['id'] as int);},
-          itemBuilder:(_)=>const [
-            PopupMenuItem(value:'edit',child:Text('Edit')),
-            PopupMenuItem(value:'delete',child:Text('Delete')),
+  Widget build(BuildContext context) {
+    return FutureBuilder<List<Map<String,Object?>>>(
+      future: logs,
+      builder: (ctx, snapshot) {
+        if (snapshot.hasError) {
+          return AppErrorState(
+            message: 'Fitness records could not be loaded. Your saved sessions are safe.',
+            onRetry: refresh,
+          );
+        }
+        if (!snapshot.hasData) return const AppLoadingState();
+        final data = snapshot.data!;
+        final today = dayKey(DateTime.now());
+        final minutes = data
+            .where((r) => r['date'] == today)
+            .fold<int>(0, (sum, r) => sum + (r['duration_minutes'] as int));
+        return ListView(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
+          children: [
+            const AppPageHeader(
+              eyebrow: 'TRAIN & RECOVER',
+              title: 'Fitness',
+              subtitle: 'Track training, follow your programme and review recovery.',
+              icon: Icons.fitness_center_rounded,
+            ),
+            const SizedBox(height: 14),
+            Row(
+              children: [
+                Expanded(
+                  child: AppMetricCard(
+                    label: 'Training today',
+                    value: '$minutes min',
+                    icon: Icons.timer_outlined,
+                    accent: Theme.of(context).colorScheme.tertiary,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: AppMetricCard(
+                    label: 'Workout records',
+                    value: '\${data.length}',
+                    icon: Icons.fitness_center_rounded,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            AppSectionHeader(
+              title: 'This week',
+              subtitle: 'Your planned focus for today',
+              action: IconButton(
+                tooltip: 'Edit weekly programme',
+                onPressed: editPlan,
+                icon: const Icon(Icons.edit_outlined),
+              ),
+            ),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(15),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      width: 42,
+                      height: 42,
+                      decoration: BoxDecoration(
+                        color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.08),
+                        borderRadius: BorderRadius.circular(13),
+                      ),
+                      child: Icon(Icons.calendar_month_rounded,
+                          color: Theme.of(context).colorScheme.primary),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(weekdays[DateTime.now().weekday - 1],
+                              style: Theme.of(context).textTheme.labelLarge),
+                          const SizedBox(height: 4),
+                          Text(
+                            plan[DateTime.now().weekday - 1],
+                            style: Theme.of(context).textTheme.titleMedium,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            Card(
+              child: ExpansionTile(
+                leading: const Icon(Icons.view_week_outlined),
+                title: const Text('View full weekly programme'),
+                children: [
+                  for (var i = 0; i < 7; i++)
+                    ListTile(
+                      dense: true,
+                      title: Text(weekdays[i]),
+                      subtitle: Text(plan[i]),
+                      trailing: i == DateTime.now().weekday - 1
+                          ? const AppStatusChip(label: 'Today', status: 'active')
+                          : null,
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 9,
+              runSpacing: 8,
+              children: [
+                FilledButton.icon(
+                  onPressed: () => addWorkout(),
+                  icon: const Icon(Icons.add_rounded),
+                  label: const Text('Log workout'),
+                ),
+                OutlinedButton.icon(
+                  onPressed: () => editSleep(),
+                  icon: const Icon(Icons.bedtime_outlined),
+                  label: const Text('Log sleep'),
+                ),
+              ],
+            ),
+            const SizedBox(height: 20),
+            AppSectionHeader(
+              title: 'Workout history',
+              subtitle: 'Your recent training sessions',
+            ),
+            const SizedBox(height: 8),
+            if (data.isEmpty)
+              AppEmptyState(
+                icon: Icons.fitness_center_rounded,
+                title: 'No workouts recorded',
+                message: 'Log a training session to begin tracking duration and training volume.',
+                actionLabel: 'Log workout',
+                onAction: () => addWorkout(),
+              ),
+            for (final r in data)
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 13, 8, 13),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              r['activity'] as String,
+                              style: Theme.of(context).textTheme.titleMedium,
+                            ),
+                          ),
+                          PopupMenuButton<String>(
+                            tooltip: 'Workout actions',
+                            onSelected: (v) {
+                              if (v == 'edit') addWorkout(existing: r);
+                              if (v == 'delete') deleteWorkout(r['id'] as int);
+                            },
+                            itemBuilder: (_) => const [
+                              PopupMenuItem(value: 'edit', child: Text('Edit workout')),
+                              PopupMenuItem(value: 'delete', child: Text('Delete workout')),
+                            ],
+                          ),
+                        ],
+                      ),
+                      Text(
+                        '\${r['date']} · \${r['duration_minutes']} minutes',
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          color: Theme.of(context).colorScheme.primary,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 7,
+                        runSpacing: 7,
+                        children: [
+                          if (r['sets'] != null)
+                            AppStatusChip(label: '\${r['sets']} sets'),
+                          if (r['reps'] != null)
+                            AppStatusChip(label: '\${r['reps']} reps'),
+                          if (r['rounds'] != null)
+                            AppStatusChip(label: '\${r['rounds']} rounds'),
+                          if (r['intensity'] != null)
+                            AppStatusChip(
+                              label: 'Intensity \${r['intensity']}/10',
+                              status: 'active',
+                            ),
+                        ],
+                      ),
+                      if ((r['notes'] as String? ?? '').trim().isNotEmpty) ...[
+                        const SizedBox(height: 8),
+                        Text(r['notes'] as String,
+                            style: Theme.of(context).textTheme.bodySmall),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+            const SizedBox(height: 14),
+            const AppSectionHeader(
+              title: 'Sleep & recovery',
+              subtitle: 'Recent sleep duration and quality',
+            ),
+            const SizedBox(height: 8),
+            FutureBuilder<List<Map<String,Object?>>>(
+              future: sleepLogs,
+              builder: (ctx, sleepSnapshot) {
+                if (sleepSnapshot.hasError) {
+                  return AppErrorState(
+                    message: 'Sleep history could not be loaded.',
+                    onRetry: refresh,
+                  );
+                }
+                if (!sleepSnapshot.hasData) {
+                  return const AppLoadingState(message: 'Loading sleep history…');
+                }
+                return _sleepHistory(sleepSnapshot.data!);
+              },
+            ),
           ],
-        ),
-      )),
-      const Padding(padding:EdgeInsets.fromLTRB(12,24,12,8),child:Text('Sleep & recovery',style:TextStyle(fontSize:20,fontWeight:FontWeight.bold))),
-      FutureBuilder<List<Map<String,Object?>>>(future:sleepLogs,builder:(ctx,ss){
-        if(ss.hasError)return TextButton(onPressed:refresh,child:const Text('Could not load sleep history — retry'));
-        if(!ss.hasData)return const Center(child:CircularProgressIndicator());
-        return _sleepHistory(ss.data!);
-      }),
-    ]);
-  });
+        );
+      },
+    );
+  }
 }
