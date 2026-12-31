@@ -11,6 +11,9 @@ AnalyticsReport report({
   double averageBookProgress = 0,
   int totalTasks = 0,
   int completedTasks = 0,
+  double averageMood = 0,
+  double averageProductivity = 0,
+  int ratedJournalEntries = 0,
 }) => AnalyticsReport(
   periodDays: 7,
   daily: [DailyAnalytics(DateTime(2026, 12, 31))],
@@ -33,6 +36,9 @@ AnalyticsReport report({
   totalTasks: totalTasks,
   completedTasks: completedTasks,
   journalEntries: 0,
+  averageMood: averageMood,
+  averageProductivity: averageProductivity,
+  ratedJournalEntries: ratedJournalEntries,
   studyMinutesBySubject: const {},
   codingMinutesByProject: const {},
   workoutMinutesByActivity: const {},
@@ -51,6 +57,9 @@ void main() {
         averageBookProgress: 0.625,
         totalTasks: 10,
         completedTasks: 7,
+        averageMood: 4.2,
+        averageProductivity: 3.8,
+        ratedJournalEntries: 5,
       );
 
       expect(value.goalCompletionRate, 0.5);
@@ -58,6 +67,9 @@ void main() {
       expect(value.bookCompletionRate, 0.25);
       expect(value.taskCompletionRate, 0.7);
       expect(value.averageBookProgress, 0.625);
+      expect(value.averageMood, 4.2);
+      expect(value.averageProductivity, 3.8);
+      expect(value.ratedJournalEntries, 5);
     });
 
     test('returns zero when a category has no records', () {
