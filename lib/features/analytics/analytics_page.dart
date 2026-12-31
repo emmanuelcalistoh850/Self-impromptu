@@ -1,5 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
+
+import '../../core/widgets/app_widgets.dart';
 import 'package:share_plus/share_plus.dart';
 import '../../core/analytics/analytics_repository.dart';
 
@@ -147,20 +149,13 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
     future: report,
     builder: (context, snapshot) {
       if (snapshot.hasError) {
-        return Center(child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            const Icon(Icons.analytics_outlined, size: 42),
-            const SizedBox(height: 12),
-            const Text('Analytics could not be loaded.'),
-            const SizedBox(height: 8),
-            TextButton.icon(onPressed: reload,
-              icon: const Icon(Icons.refresh), label: const Text('Try again')),
-          ]),
-        ));
+        return AppErrorState(
+          message: 'Analytics could not be loaded. Your saved records are unchanged.',
+          onRetry: reload,
+        );
       }
       if (!snapshot.hasData) {
-        return const Center(child: CircularProgressIndicator());
+        return const AppLoadingState(message: 'Calculating your activity summary…');
       }
       final data = snapshot.data!;
       return RefreshIndicator(
@@ -172,11 +167,13 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.all(16),
           children: [
-            Text('Your activity at a glance',
-              style: Theme.of(context).textTheme.headlineSmall),
-            const SizedBox(height: 4),
-            Text('Records from the selected period, calculated from this device.'),
-            const SizedBox(height: 8),
+            const AppPageHeader(
+              eyebrow: 'MEASURE YOUR PROGRESS',
+              title: 'Analytics & reports',
+              subtitle: 'Review your activity patterns and progress using records stored on this device.',
+              icon: Icons.insights_rounded,
+            ),
+            const SizedBox(height: 14),
             Align(alignment:Alignment.centerLeft,child:OutlinedButton.icon(
               onPressed:()=>exportCsv(data),
               icon:const Icon(Icons.download_outlined),
@@ -209,16 +206,18 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
             const SizedBox(height: 8),
             _ActivityChart(days: data.daily),
             const SizedBox(height: 8),
-            Text(customStart==null
-              ?'Activity totals · last $periodDays days'
-              :'Activity totals · selected date range',
-              style:Theme.of(context).textTheme.titleMedium),
+            AppSectionHeader(
+              title: 'Activity totals',
+              subtitle: customStart == null
+                  ? 'Last $periodDays days'
+                  : 'Selected date range',
+            ),
             const SizedBox(height: 8),
             GridView.count(
               crossAxisCount: 2,
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
-              childAspectRatio: 1.7,
+              childAspectRatio: 1.38,
               mainAxisSpacing: 8,
               crossAxisSpacing: 8,
               children: [
@@ -316,8 +315,10 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
               ]),
             )),
             const SizedBox(height: 20),
-            Text('Consistency and progress',
-              style: Theme.of(context).textTheme.titleLarge),
+            const AppSectionHeader(
+              title: 'Consistency and progress',
+              subtitle: 'Completion rates and long-term progress',
+            ),
             const SizedBox(height: 8),
             _ProgressCard(
               title: 'Habit check-ins',
@@ -354,8 +355,10 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
               hasData: data.totalTasks > 0,
             ),
             const SizedBox(height: 16),
-            Text('Long-term overview',
-              style: Theme.of(context).textTheme.titleLarge),
+            const AppSectionHeader(
+              title: 'Long-term overview',
+              subtitle: 'All-time totals across your workspaces',
+            ),
             const SizedBox(height: 8),
             Card(child: Column(children: [
               _SummaryRow(label: 'Goals completed',
