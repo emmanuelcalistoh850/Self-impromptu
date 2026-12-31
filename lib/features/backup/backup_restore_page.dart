@@ -2,6 +2,8 @@ import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+
+import '../../core/widgets/app_widgets.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../core/backup/backup_service.dart';
@@ -90,60 +92,146 @@ class _BackupRestorePageState extends State<BackupRestorePage> {
   }
 
   @override
-  Widget build(BuildContext context)=>Scaffold(
-    appBar:AppBar(title:const Text('Backup & restore')),
-    body:ListView(padding:const EdgeInsets.all(16),children:[
-      Card(child:Padding(
-        padding:const EdgeInsets.all(16),
-        child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-          Row(children:[
-            Icon(Icons.backup_outlined,color:Theme.of(context).colorScheme.primary),
-            const SizedBox(width:10),
-            Expanded(child:Text('Create a full backup',style:Theme.of(context).textTheme.titleMedium)),
-          ]),
-          const SizedBox(height:8),
-          const Text('Exports your SQLite data, settings, study records, habits, projects, goals, journal and imported PDF/EPUB files into one ZIP archive.'),
-          const SizedBox(height:12),
-          FilledButton.icon(
-            onPressed:busy?null:createBackup,
-            icon:const Icon(Icons.archive_outlined),
-            label:const Text('Create and share backup'),
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Backup & restore')),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
+        children: [
+          const AppPageHeader(
+            eyebrow: 'PROTECT YOUR DATA',
+            title: 'Protect your data',
+            subtitle: 'Create a recoverable copy or safely restore a previous archive.',
+            icon: Icons.shield_outlined,
           ),
-        ]),
-      )),
-      const SizedBox(height:12),
-      Card(child:Padding(
-        padding:const EdgeInsets.all(16),
-        child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-          Row(children:[
-            Icon(Icons.restore_outlined,color:Theme.of(context).colorScheme.primary),
-            const SizedBox(width:10),
-            Expanded(child:Text('Restore from backup',style:Theme.of(context).textTheme.titleMedium)),
-          ]),
-          const SizedBox(height:8),
-          const Text('Choose a previously created Self Impromptu ZIP backup. The archive is validated before any current data is replaced.'),
-          const SizedBox(height:12),
-          OutlinedButton.icon(
-            onPressed:busy?null:restoreBackup,
-            icon:const Icon(Icons.folder_open_outlined),
-            label:const Text('Choose backup file'),
+          const SizedBox(height: 14),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        width: 42,
+                        height: 42,
+                        decoration: BoxDecoration(
+                          color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.08),
+                          borderRadius: BorderRadius.circular(13),
+                        ),
+                        child: Icon(Icons.archive_outlined,
+                            color: Theme.of(context).colorScheme.primary),
+                      ),
+                      const SizedBox(width: 11),
+                      Expanded(
+                        child: Text('Create a full backup',
+                            style: Theme.of(context).textTheme.titleMedium),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 9),
+                  const Text(
+                    'Exports your SQLite data, settings, study records, habits, projects, goals, journal and imported PDF/EPUB files into one ZIP archive.',
+                  ),
+                  const SizedBox(height: 14),
+                  FilledButton.icon(
+                    onPressed: busy ? null : createBackup,
+                    icon: const Icon(Icons.backup_outlined),
+                    label: const Text('Create and share backup'),
+                  ),
+                ],
+              ),
+            ),
           ),
-        ]),
-      )),
-      if(busy)const Padding(
-        padding:EdgeInsets.only(top:18),
-        child:Column(children:[
-          CircularProgressIndicator(),
-          SizedBox(height:8),
-          Text('Processing backup. Keep the app open.'),
-        ]),
+          const SizedBox(height: 12),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        width: 42,
+                        height: 42,
+                        decoration: BoxDecoration(
+                          color: Theme.of(context).colorScheme.tertiary.withValues(alpha: 0.10),
+                          borderRadius: BorderRadius.circular(13),
+                        ),
+                        child: Icon(Icons.restore_rounded,
+                            color: Theme.of(context).colorScheme.tertiary),
+                      ),
+                      const SizedBox(width: 11),
+                      Expanded(
+                        child: Text('Restore from backup',
+                            style: Theme.of(context).textTheme.titleMedium),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 9),
+                  const Text(
+                    'Choose a previously created Self Impromptu ZIP backup. The archive is validated before any current data is replaced.',
+                  ),
+                  const SizedBox(height: 14),
+                  OutlinedButton.icon(
+                    onPressed: busy ? null : restoreBackup,
+                    icon: const Icon(Icons.folder_open_outlined),
+                    label: const Text('Choose backup file'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          if (busy) ...[
+            const SizedBox(height: 14),
+            const Card(
+              child: Padding(
+                padding: EdgeInsets.all(16),
+                child: Row(
+                  children: [
+                    SizedBox(
+                      width: 24,
+                      height: 24,
+                      child: CircularProgressIndicator(strokeWidth: 2.5),
+                    ),
+                    SizedBox(width: 12),
+                    Expanded(child: Text('Processing backup. Keep the app open.')),
+                  ],
+                ),
+              ),
+            ),
+          ],
+          const SizedBox(height: 14),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const AppStatusChip(
+                    label: 'Privacy warning',
+                    status: 'overdue',
+                  ),
+                  const SizedBox(height: 9),
+                  Text('Keep backup files private',
+                      style: Theme.of(context).textTheme.titleSmall),
+                  const SizedBox(height: 5),
+                  const Text(
+                    'Backup ZIP files are not encrypted. They contain your personal records and imported documents. Store them in a private location and keep at least one copy outside this phone.',
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    'Restoring an older backup runs supported SQLite migrations. A newer database format is rejected rather than overwriting your data.',
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
-      const SizedBox(height:16),
-      Text('Important data-handling notes',style:Theme.of(context).textTheme.titleMedium),
-      const SizedBox(height:6),
-      const Text('Backup ZIP files are not encrypted. They contain your personal records and imported documents. Store them in a private location and do not share them publicly. Keep at least one copy outside this phone.'),
-      const SizedBox(height:8),
-      const Text('Restoring a backup from an older app version runs the supported SQLite migrations. A newer database format is rejected rather than overwriting your data.'),
-    ]),
-  );
+    );
+  }
 }
