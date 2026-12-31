@@ -1,0 +1,248 @@
+import '../database/app_database.dart';
+
+String _dateKey(DateTime value) =>
+    '${value.year.toString().padLeft(4, '0')}-${value.month.toString().padLeft(2, '0')}-${value.day.toString().padLeft(2, '0')}';
+
+DateTime? _parseDate(Object? value) {
+  if (value is! String || value.isEmpty) return null;
+  return DateTime.tryParse(value)?.toLocal();
+}
+
+class DailyAnalytics {
+  final DateTime date;
+  int studyMinutes = 0;
+  int codingMinutes = 0;
+  int workoutMinutes = 0;
+  int sleepMinutes = 0;
+  int habitChecks = 0;
+  int habitsCompleted = 0;
+
+  DailyAnalytics(this.date);
+}
+
+class AnalyticsReport {
+  final int periodDays;
+  final List<DailyAnalytics> daily;
+  final int studyMinutes;
+  final int codingMinutes;
+  final int workoutMinutes;
+  final int averageSleepMinutes;
+  final double habitCompletionRate;
+  final int habitChecks;
+  final int habitsCompleted;
+  final int totalGoals;
+  final int completedGoals;
+  final int totalMilestones;
+  final int completedMilestones;
+  final int totalBooks;
+  final int completedBooks;
+  final double averageBookProgress;
+  final int activeProjects;
+  final int completedProjects;
+  final int totalTasks;
+  final int completedTasks;
+  final int journalEntries;
+
+  const AnalyticsReport({
+    required this.periodDays,
+    required this.daily,
+    required this.studyMinutes,
+    required this.codingMinutes,
+    required this.workoutMinutes,
+    required this.averageSleepMinutes,
+    required this.habitCompletionRate,
+    required this.habitChecks,
+    required this.habitsCompleted,
+    required this.totalGoals,
+    required this.completedGoals,
+    required this.totalMilestones,
+    required this.completedMilestones,
+    required this.totalBooks,
+    required this.completedBooks,
+    required this.averageBookProgress,
+    required this.activeProjects,
+    required this.completedProjects,
+    required this.totalTasks,
+    required this.completedTasks,
+    required this.journalEntries,
+  });
+
+  double get goalCompletionRate =>
+      totalGoals == 0 ? 0 : completedGoals / totalGoals;
+  double get milestoneCompletionRate =>
+      totalMilestones == 0 ? 0 : completedMilestones / totalMilestones;
+  double get bookCompletionRate =>
+      totalBooks == 0 ? 0 : completedBooks / totalBooks;
+  double get taskCompletionRate =>
+      totalTasks == 0 ? 0 : completedTasks / totalTasks;
+}
+
+class AnalyticsRepository {
+  Future<AnalyticsReport> load({int days = 7}) async {
+    if (days < 7 || days > 365) {
+      throw ArgumentError.value(days, 'days', 'Must be between 7 and 365');
+    }
+
+    final db = await AppDatabase.instance.database;
+    final today = DateTime.now();
+    final firstDay = DateTime(today.year, today.month, today.day)
+        .subtract(Duration(days: days - 1));
+    final firstKey = _dateKey(firstDay);
+    final daily = <String, DailyAnalytics>{};
+    for (var i = 0; i < days; i++) {
+      final date = firstDay.add(Duration(days: i));
+      daily[_dateKey(date)] = DailyAnalytics(date);
+    }
+
+    final studyRows = await db.query(
+      'study_sessions',
+      columns: ['starts_at', 'ends_at'],
+      where: "status = 'completed'",
+    );
+    var studyMinutes = 0;
+    for (final row in studyRows) {
+      final start = _parseDate(row['starts_at']);
+      final end = _parseDate(row['ends_at']);
+      if (start == null || end == null || !end.isAfter(start)) continue;
+      final key = _dateKey(start);
+      final minutes = end.difference(start).inMinutes;
+      studyMinutes += minutes;
+      if (daily.containsKey(key)) daily[key]!.studyMinutes += minutes;
+    }
+
+    final workRows = await db.query(
+      'work_logs',
+      columns: ['start_at', 'end_at'],
+      where: 'end_at IS NOT NULL',
+    );
+    var codingMinutes = 0;
+    for (final row in workRows) {
+      final start = _parseDate(row['start_at']);
+      final end = _parseDate(row['end_at']);
+      if (start == null || end == null || !end.isAfter(start)) continue;
+      final key = _dateKey(start);
+      final minutes = end.difference(start).inMinutes;
+      codingMinutes += minutes;
+      if (daily.containsKey(key)) daily[key]!.codingMinutes += minutes;
+    }
+
+    final workoutRows = await db.query('workouts');
+    var workoutMinutes = 0;
+    for (final row in workoutRows) {
+      final date = _parseDate(row['date']);
+      if (date == null) continue;
+      final minutes = (row['duration_minutes'] as num?)?.toInt() ?? 0;
+      if (minutes < 0) continue;
+      final key = _dateKey(date);
+      workoutMinutes += minutes;
+      if (daily.containsKey(key)) daily[key]!.workoutMinutes += minutes;
+    }
+
+    final sleepRows = await db.query('sleep_logs');
+    var sleepTotal = 0;
+    var sleepCount = 0;
+    for (final row in sleepRows) {
+      final start = _parseDate(row['start_at']);
+      final end = _parseDate(row['end_at']);
+      if (start == null || end == null || !end.isAfter(start)) continue;
+      final key = _dateKey(end);
+      if (!daily.containsKey(key)) continue;
+      final minutes = end.difference(start).inMinutes;
+      daily[key]!.sleepMinutes += minutes;
+      sleepTotal += minutes;
+      sleepCount++;
+    }
+
+    final activeHabits = await db.query(
+      'habits',
+      columns: ['id'],
+      where: 'archived = 0',
+    );
+    final activeHabitIds = activeHabits
+        .map((row) => (row['id'] as num).toInt())
+        .toSet();
+    final habitRows = await db.query(
+      'habit_logs',
+      columns: ['habit_id', 'date', 'completed'],
+      where: 'date >= ?',
+      whereArgs: [firstKey],
+    );
+    var habitChecks = 0;
+    var habitsCompleted = 0;
+    for (final row in habitRows) {
+      final habitId = (row['habit_id'] as num).toInt();
+      if (!activeHabitIds.contains(habitId)) continue;
+      final date = _parseDate(row['date']);
+      if (date == null) continue;
+      final key = _dateKey(date);
+      if (!daily.containsKey(key)) continue;
+      habitChecks++;
+      daily[key]!.habitChecks++;
+      if ((row['completed'] as num?)?.toInt() == 1) {
+        habitsCompleted++;
+        daily[key]!.habitsCompleted++;
+      }
+    }
+
+    final goalRows = await db.query('goals', columns: ['status']);
+    final completedGoals =
+        goalRows.where((row) => row['status'] == 'completed').length;
+    final milestoneRows = await db.query('milestones', columns: ['done']);
+    final completedMilestones =
+        milestoneRows.where((row) => row['done'] == 1).length;
+
+    final bookRows = await db.query('books', columns: ['progress']);
+    final totalBooks = bookRows.length;
+    final bookProgressTotal = bookRows.fold<double>(
+      0,
+      (sum, row) => sum + ((row['progress'] as num?)?.toDouble() ?? 0),
+    );
+    final completedBooks = bookRows
+        .where((row) => ((row['progress'] as num?)?.toDouble() ?? 0) >= 1)
+        .length;
+
+    final projectRows = await db.query('projects', columns: ['status']);
+    final activeProjects =
+        projectRows.where((row) => row['status'] == 'active').length;
+    final completedProjects =
+        projectRows.where((row) => row['status'] == 'completed').length;
+    final taskRows = await db.query('tasks', columns: ['status']);
+    final completedTasks =
+        taskRows.where((row) => row['status'] == 'done').length;
+
+    final journalRows = await db.query(
+      'journal',
+      columns: ['id'],
+      where: 'date >= ?',
+      whereArgs: [firstKey],
+    );
+
+    final habitRate =
+        habitChecks == 0 ? 0.0 : habitsCompleted / habitChecks;
+    return AnalyticsReport(
+      periodDays: days,
+      daily: daily.values.toList(),
+      studyMinutes: studyMinutes,
+      codingMinutes: codingMinutes,
+      workoutMinutes: workoutMinutes,
+      averageSleepMinutes:
+          sleepCount == 0 ? 0 : (sleepTotal / sleepCount).round(),
+      habitCompletionRate: habitRate,
+      habitChecks: habitChecks,
+      habitsCompleted: habitsCompleted,
+      totalGoals: goalRows.length,
+      completedGoals: completedGoals,
+      totalMilestones: milestoneRows.length,
+      completedMilestones: completedMilestones,
+      totalBooks: totalBooks,
+      completedBooks: completedBooks,
+      averageBookProgress:
+          totalBooks == 0 ? 0 : bookProgressTotal / totalBooks,
+      activeProjects: activeProjects,
+      completedProjects: completedProjects,
+      totalTasks: taskRows.length,
+      completedTasks: completedTasks,
+      journalEntries: journalRows.length,
+    );
+  }
+}
