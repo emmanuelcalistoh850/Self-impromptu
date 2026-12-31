@@ -5,7 +5,10 @@ class ProjectRepository {
     final db=await AppDatabase.instance.database;
     return db.rawQuery("""SELECT p.*, COUNT(t.id) AS total,
       COALESCE(SUM(CASE WHEN t.status='done' THEN 1 ELSE 0 END),0) AS completed,
-      COALESCE(SUM(CASE WHEN t.due_at IS NOT NULL AND t.due_at < date('now') AND t.status!='done' THEN 1 ELSE 0 END),0) AS overdue
+      COALESCE(SUM(CASE WHEN t.due_at IS NOT NULL AND t.due_at < date('now') AND t.status!='done' THEN 1 ELSE 0 END),0) AS overdue,
+      COALESCE((SELECT SUM(CAST((julianday(COALESCE(w.end_at,datetime('now'))) - julianday(w.start_at))*1440 AS INTEGER))
+        FROM work_logs w WHERE w.project_id=p.id AND
+        (w.end_at IS NULL OR julianday(w.end_at)>julianday(w.start_at))),0) AS tracked_minutes
       FROM projects p LEFT JOIN tasks t ON t.project_id=p.id
       GROUP BY p.id ORDER BY p.id DESC""");
   }
