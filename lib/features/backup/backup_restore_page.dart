@@ -100,7 +100,7 @@ class _BackupRestorePageState extends State<BackupRestorePage> {
         children: [
           const AppPageHeader(
             eyebrow: 'PROTECT YOUR DATA',
-            title: 'Backup & restore',
+            title: 'Protect your data',
             subtitle: 'Create a recoverable copy or safely restore a previous archive.',
             icon: Icons.shield_outlined,
           ),
