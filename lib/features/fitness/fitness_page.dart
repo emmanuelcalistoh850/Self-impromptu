@@ -1,0 +1,90 @@
+import 'package:flutter/material.dart';
+import '../../core/database/app_database.dart';
+
+String dayKey(DateTime d) => '${d.year.toString().padLeft(4,'0')}-${d.month.toString().padLeft(2,'0')}-${d.day.toString().padLeft(2,'0')}';
+
+class FitnessPage extends StatefulWidget {
+  const FitnessPage({super.key});
+  @override
+  State<FitnessPage> createState() => _FitnessPageState();
+}
+class _FitnessPageState extends State<FitnessPage> {
+  static const plan = [
+    'Full-body strength', 'Self-defence class', 'Cardio and mobility',
+    'Full-body strength', 'Self-defence class', 'Endurance and flexibility', 'Recovery / rest'
+  ];
+  static const activities = ['Strength','Cardio','Self-defence','Mobility','Walking','Other'];
+  late Future<List<Map<String,Object?>>> logs;
+  DateTime selected = DateTime.now();
+  @override
+  void initState() { super.initState(); logs = load(); }
+  Future<List<Map<String,Object?>>> load() async =>
+    (await AppDatabase.instance.database).query('workouts', orderBy:'date DESC, id DESC');
+  void refresh() { if(mounted) setState(() => logs=load()); }
+  void error(Object e) { if(mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Could not save: $e'))); }
+  Future<void> addWorkout() async {
+    String activity = activities.first;
+    String minutes = '30', notes = '';
+    DateTime date = selected;
+    final key = GlobalKey<FormState>();
+    final result = await showDialog<bool>(context:context, builder:(ctx) =>
+      StatefulBuilder(builder:(ctx, update) => AlertDialog(
+        title:const Text('Log workout'),
+        content:SingleChildScrollView(child:Form(key:key, child:Column(mainAxisSize:MainAxisSize.min, children:[
+          DropdownButtonFormField<String>(value:activity, items:[for(final a in activities) DropdownMenuItem(value:a,child:Text(a))],onChanged:(v) => update(() => activity=v!), decoration:const InputDecoration(labelText:'Activity')),
+          TextFormField(initialValue:minutes, keyboardType:TextInputType.number, decoration:const InputDecoration(labelText:'Minutes'),
+            validator:(v) { final n=int.tryParse(v??''); return n==null || n<1 || n>1440 ? 'Enter 1–1440 minutes' : null; }, onChanged:(v)=>minutes=v),
+          TextButton(onPressed:() async { final d=await showDatePicker(context:ctx,initialDate:date,firstDate:DateTime(2000),lastDate:DateTime.now()); if(d!=null) update(()=>date=d); },child:Text(dayKey(date))),
+          TextFormField(decoration:const InputDecoration(labelText:'Notes (optional)'),onChanged:(v)=>notes=v),
+        ]))),
+        actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Cancel')),
+          FilledButton(onPressed:(){if(key.currentState!.validate()) Navigator.pop(ctx,true);},child:const Text('Save'))],
+      )));
+    if(result!=true) return;
+    try { await (await AppDatabase.instance.database).insert('workouts',{'date':dayKey(date),'activity':activity,'duration_minutes':int.parse(minutes),'notes':notes}); refresh(); } catch(e) { error(e); }
+  }
+  Future<void> sleep() async {
+    final now=DateTime.now();
+    DateTime start=now.subtract(const Duration(hours:8)), end=now;
+    final ok=await showDialog<bool>(context:context,builder:(ctx)=>StatefulBuilder(builder:(ctx,update)=>AlertDialog(
+      title:const Text('Log sleep'),
+      content:Column(mainAxisSize:MainAxisSize.min,children:[
+        for(final isStart in [true,false]) TextButton(onPressed:() async {
+          final current=isStart?start:end;
+          final d=await showDatePicker(context:ctx,initialDate:current,firstDate:DateTime(2000),lastDate:DateTime.now());
+          if(d==null || !ctx.mounted) return;
+          final t=await showTimePicker(context:ctx,initialTime:TimeOfDay.fromDateTime(current));
+          if(t==null) return;
+          update(() {final v=DateTime(d.year,d.month,d.day,t.hour,t.minute); if(isStart) start=v; else end=v;});
+        },child:Text('${isStart?'Start':'End'}: ${dayKey(isStart?start:end)} ${TimeOfDay.fromDateTime(isStart?start:end).format(ctx)}')),
+        Text('${end.difference(start).inMinutes} minutes'),
+      ]),
+      actions:[TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Cancel')),
+        FilledButton(onPressed:end.isAfter(start)&&!end.isAfter(DateTime.now())?()=>Navigator.pop(ctx,true):null,child:const Text('Save'))],
+    )));
+    if(ok!=true) return;
+    try { await (await AppDatabase.instance.database).insert('sleep_logs',{'start_at':start.toIso8601String(),'end_at':end.toIso8601String()}); if(mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Sleep saved'))); } catch(e) { error(e); }
+  }
+  @override
+  Widget build(BuildContext context) => FutureBuilder<List<Map<String,Object?>>>(future:logs,builder:(ctx,s) {
+    if(s.hasError) return Center(child:TextButton(onPressed:refresh,child:const Text('Retry loading fitness')));
+    if(!s.hasData) return const Center(child:CircularProgressIndicator());
+    final data=s.data!;
+    final today=dayKey(DateTime.now());
+    final minutes=data.where((r)=>r['date']==today).fold<int>(0,(a,r)=>a+(r['duration_minutes'] as int));
+    return ListView(padding:const EdgeInsets.all(12),children:[
+      Card(child:ListTile(leading:const Icon(Icons.fitness_center),title:const Text('Fitness dashboard'),subtitle:Text('Today: $minutes min · ${data.length} sessions total'))),
+      Card(child:ListTile(leading:const Icon(Icons.calendar_today),title:const Text('Weekly programme'),subtitle:Text('Today: ${plan[DateTime.now().weekday-1]}'))),
+      ExpansionTile(title:const Text('View weekly programme'),children:[
+        for(var i=0;i<7;i++) ListTile(title:Text(['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'][i]),subtitle:Text(plan[i])),
+      ]),
+      Wrap(spacing:8,children:[
+        FilledButton.icon(onPressed:addWorkout,icon:const Icon(Icons.add),label:const Text('Log workout')),
+        OutlinedButton.icon(onPressed:sleep,icon:const Icon(Icons.bedtime),label:const Text('Log sleep')),
+      ]),
+      const Padding(padding:EdgeInsets.all(12),child:Text('Workout history',style:TextStyle(fontSize:20,fontWeight:FontWeight.bold))),
+      if(data.isEmpty) const Text('No workouts recorded yet.'),
+      for(final r in data) Card(child:ListTile(title:Text(r['activity'] as String),subtitle:Text("${r['date']} · ${r['duration_minutes']} min\n${r['notes']??''}"))),
+    ]);
+  });
+}
