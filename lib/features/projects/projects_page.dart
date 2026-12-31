@@ -622,7 +622,7 @@ class _TaskDetailState extends State<TaskDetail>{
             children: [
               AppPageHeader(
                 eyebrow: 'TASK DETAILS',
-                title: widget.task['title'] as String,
+                title: 'Subtask checklist',
                 subtitle: 'Break this task into smaller, checkable steps.',
                 icon: Icons.checklist_rounded,
               ),
