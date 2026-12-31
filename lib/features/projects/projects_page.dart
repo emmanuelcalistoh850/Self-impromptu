@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'project_repository.dart';
+import '../../core/notifications/notification_service.dart';
 
 class ProjectsPage extends StatefulWidget {
   const ProjectsPage({super.key});
@@ -79,8 +80,16 @@ class _ProjectDetailState extends State<ProjectDetail> {
   @override
   void initState(){super.initState();reload();}
   void reload(){if(mounted)setState((){tasks=repo.tasks(id);logs=repo.logs(id);});}
+  Future<void> syncDeadlineNotificationsSafely() async {
+    try{await NotificationService.instance.syncDeadlineReminders();}
+    catch(e){debugPrint('Project deadline reminders could not be refreshed: $e');}
+  }
   Future<void> run(Future<void> Function() action)async{
-    try{await action();reload();}catch(e){if(mounted)showError(context,e);}
+    try{
+      await action();
+      reload();
+      await syncDeadlineNotificationsSafely();
+    }catch(e){if(mounted)showError(context,e);}
   }
   Future<void> addTask()async{
     final d=await entryDialog(context,'New task',task:true);
@@ -170,6 +179,8 @@ class _TaskDetailState extends State<TaskDetail>{
       widget.task['priority']=d['priority'];
       widget.task['due_at']=d['due'];
       if(mounted)setState((){});
+      try{await NotificationService.instance.syncDeadlineReminders();}
+      catch(e){debugPrint('Project deadline reminders could not be refreshed: $e');}
     }catch(e){if(mounted)showError(context,e);}
   }
   @override
