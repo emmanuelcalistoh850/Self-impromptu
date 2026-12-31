@@ -1,9 +1,16 @@
 import 'package:flutter/material.dart';
 import 'core/theme/app_theme.dart';
+import 'core/notifications/notification_service.dart';
 import 'app/shell.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  try {
+    await NotificationService.instance.initialize();
+    await NotificationService.instance.syncAll();
+  } catch (error) {
+    debugPrint('Notification initialisation skipped: $error');
+  }
   runApp(const SelfImpromptuApp());
 }
 
