@@ -41,7 +41,9 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
   String percent(double value) => '${(value * 100).round()}%';
 
   @override
-  Widget build(BuildContext context) => FutureBuilder<AnalyticsReport>(
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('Analytics')),
+    body: FutureBuilder<AnalyticsReport>(
     future: report,
     builder: (context, snapshot) {
       if (snapshot.hasError) {
@@ -175,7 +177,7 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
         ),
       );
     },
-  );
+  ));
 }
 
 class _MetricCard extends StatelessWidget {
@@ -243,7 +245,7 @@ class _ProgressCard extends StatelessWidget {
             fontWeight: FontWeight.bold)),
       ]),
       const SizedBox(height: 10),
-      LinearProgressIndicator(value: hasData ? value.clamp(0.0, 1.0) : 0),
+      LinearProgressIndicator(value: hasData ? value.clamp(0.0, 1.0).toDouble() : 0),
       const SizedBox(height: 8),
       Text(hasData ? detail : emptyText,
         style: Theme.of(context).textTheme.bodySmall),
@@ -300,29 +302,37 @@ class _ActivityChart extends StatelessWidget {
         Text('Minutes logged per day',
           style: Theme.of(context).textTheme.bodySmall),
         const SizedBox(height: 14),
-        SizedBox(height: 150, child: Row(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [for (final day in days)
-            Expanded(child: Column(mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                Expanded(child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.end,
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: SizedBox(
+            width: days.length * 24.0,
+            height: 150,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [for (final day in days)
+                SizedBox(width: 24, child: Column(
+                  mainAxisAlignment: MainAxisAlignment.end,
                   children: [
-                    _bar(day.studyMinutes, scale, colors.primary),
-                    const SizedBox(width: 2),
-                    _bar(day.codingMinutes, scale, colors.secondary),
-                    const SizedBox(width: 2),
-                    _bar(day.workoutMinutes, scale, colors.tertiary),
+                    Expanded(child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        _bar(day.studyMinutes, scale, colors.primary),
+                        const SizedBox(width: 1),
+                        _bar(day.codingMinutes, scale, colors.secondary),
+                        const SizedBox(width: 1),
+                        _bar(day.workoutMinutes, scale, colors.tertiary),
+                      ],
+                    )),
+                    const SizedBox(height: 7),
+                    Text(weekday[day.date.weekday - 1],
+                      style: Theme.of(context).textTheme.labelSmall),
                   ],
                 )),
-                const SizedBox(height: 7),
-                Text(weekday[day.date.weekday - 1],
-                  style: Theme.of(context).textTheme.labelSmall),
               ],
-            )),
-          ],
-        )),
+            ),
+          ),
+        ),
         const SizedBox(height: 12),
         Wrap(spacing: 12, runSpacing: 6, children: [
           legend(colors.primary, 'Study'),
@@ -335,7 +345,7 @@ class _ActivityChart extends StatelessWidget {
 
   Widget _bar(int value, int maxValue, Color color) => Container(
     width: 6,
-    height: value == 0 ? 2 : (value / maxValue * 112).clamp(2.0, 112.0),
+    height: value == 0 ? 2 : (value / maxValue * 112).clamp(2.0, 112.0).toDouble(),
     decoration: BoxDecoration(
       color: color,
       borderRadius: const BorderRadius.vertical(top: Radius.circular(3)),
