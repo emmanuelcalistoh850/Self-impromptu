@@ -142,12 +142,14 @@ class BackupService {
     return output;
   }
 
-  bool _safeRelativePath(String value) {
+  static bool isSafeArchivePath(String value) {
     if(value.isEmpty||value.startsWith('/')||value.startsWith('\\')||
       value.contains('\\')||value.contains(':')||value.contains('\u0000'))return false;
     final parts=value.split('/');
     return parts.every((part)=>part.isNotEmpty&&part!='.'&&part!='..');
   }
+
+  bool _safeRelativePath(String value)=>isSafeArchivePath(value);
 
   Future<_ValidatedBackup> _decodeAndValidate(File file) async {
     if(!await file.exists())throw StateError('The selected backup file does not exist.');
@@ -240,6 +242,23 @@ class BackupService {
     );
   }
 
+  Future<void> _copyDirectory(Directory source,Directory destination) async {
+    await destination.create(recursive:true);
+    await for(final entity in source.list(recursive:true,followLinks:false)){
+      final type=await FileSystemEntity.type(entity.path,followLinks:false);
+      final relative=p.relative(entity.path,from:source.path);
+      if(!_safeRelativePath(relative.split(p.separator).join('/')))continue;
+      final target=p.join(destination.path,relative);
+      if(type==FileSystemEntityType.directory){
+        await Directory(target).create(recursive:true);
+      }else if(type==FileSystemEntityType.file){
+        final output=File(target);
+        await output.parent.create(recursive:true);
+        await File(entity.path).copy(output.path);
+      }
+    }
+  }
+
   Future<void> _validateDatabaseBytes(List<int> bytes,int expectedVersion) async {
     final temp=await getTemporaryDirectory();
     final candidate=File(p.join(temp.path,'self-impromptu-validate-${DateTime.now().microsecondsSinceEpoch}.db'));
@@ -296,47 +315,70 @@ class BackupService {
       incoming.inspection.databaseVersion);
 
     final oldLibrary=Directory('${library.path}.restore-old');
+    final stagedLibrarySwap=Directory('${library.path}.restore-new');
     final oldDatabase=File('${databasePath}.restore-old');
+    final stagedDatabaseSwap=File('${databasePath}.restore-new');
+    var databaseReplaced=false;
+    var libraryReplaced=false;
     try{
       await AppDatabase.instance.close();
-      final currentDb=File(databasePath);
-      if(await currentDb.exists()){
-        if(await oldDatabase.exists())await oldDatabase.delete();
-        await currentDb.copy(oldDatabase.path);
-      }
       for(final suffix in ['-wal','-shm']){
         final sidecar=File('$databasePath$suffix');
         if(await sidecar.exists())await sidecar.delete();
       }
+
+      if(await stagedDatabaseSwap.exists())await stagedDatabaseSwap.delete();
+      await stagedDatabase.copy(stagedDatabaseSwap.path);
+
+      if(await stagedLibrarySwap.exists())await stagedLibrarySwap.delete(recursive:true);
+      await _copyDirectory(stagedLibrary,stagedLibrarySwap);
+
+      final currentDb=File(databasePath);
+      if(await oldDatabase.exists())await oldDatabase.delete();
+      if(await currentDb.exists())await currentDb.rename(oldDatabase.path);
+      await stagedDatabaseSwap.rename(databasePath);
+      databaseReplaced=true;
+
       if(await oldLibrary.exists())await oldLibrary.delete(recursive:true);
       if(await library.exists())await library.rename(oldLibrary.path);
-      await stagedLibrary.rename(library.path);
-      await stagedDatabase.copy(databasePath);
+      await stagedLibrarySwap.rename(library.path);
+      libraryReplaced=true;
 
       // Opening applies all database migrations from the backup's version to the installed app's version.
       final restoredDb=await AppDatabase.instance.database;
       if(await restoredDb.getVersion()!=AppDatabase.schemaVersion){
         throw StateError('Restored database did not migrate to the current schema version.');
       }
-      if(await oldLibrary.exists())await oldLibrary.delete(recursive:true);
-      if(await oldDatabase.exists())await oldDatabase.delete();
+
+      // Cleanup is best-effort. A cleanup failure must not undo a successful restore.
+      try{if(await oldLibrary.exists())await oldLibrary.delete(recursive:true);}catch(_){}
+      try{if(await oldDatabase.exists())await oldDatabase.delete();}catch(_){}
     }catch(error){
       try{
         await AppDatabase.instance.close();
-        final failedDb=File(databasePath);
-        if(await failedDb.exists())await failedDb.delete();
-        for(final suffix in ['-wal','-shm']){
-          final sidecar=File('$databasePath$suffix');
-          if(await sidecar.exists())await sidecar.delete();
+        if(databaseReplaced){
+          final failedDb=File(databasePath);
+          if(await failedDb.exists())await failedDb.delete();
         }
-        if(await oldDatabase.exists())await oldDatabase.copy(databasePath);
-        if(await library.exists())await library.delete(recursive:true);
-        if(await oldLibrary.exists())await oldLibrary.rename(library.path);
+        if(await stagedDatabaseSwap.exists())await stagedDatabaseSwap.delete();
+        if(await oldDatabase.exists()){
+          final current=File(databasePath);
+          if(await current.exists())await current.delete();
+          await oldDatabase.rename(databasePath);
+        }
+        if(libraryReplaced&&await library.exists()){
+          await library.delete(recursive:true);
+        }
+        if(await oldLibrary.exists()){
+          if(await library.exists())await library.delete(recursive:true);
+          await oldLibrary.rename(library.path);
+        }
         await AppDatabase.instance.database;
       }catch(rollbackError){
         throw StateError('Restore failed: $error. Automatic rollback also failed: $rollbackError. A safety backup was kept at ${safetyBackup.path}.');
       }
       throw StateError('Restore failed and the previous data was recovered. Safety backup: ${safetyBackup.path}. Cause: $error');
+    }
     }finally{
       if(await work.exists())await work.delete(recursive:true);
       if(await stagedLibrary.exists())await stagedLibrary.delete(recursive:true);
