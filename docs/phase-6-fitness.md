@@ -22,12 +22,13 @@ WHO adult guidance: 150–300 minutes of moderate aerobic activity or 75–150 m
 - Fitness dashboard and weekly starter schedule.
 - Workout logging by activity, date, duration and notes, with edit and delete actions.
 - Sleep start/end logging, including overnight sessions; recent sleep history and average duration across the latest 30 valid records.
-- Daily habit creation, completion and archiving.
+- Daily habit creation, editing, completion and archiving.
+- Consecutive-day streak calculations plus completed check-ins over the last 7 and 30 days.
 - Local SQLite storage; no network required.
 
 ## Remaining
-- Editable weekly programmes and habit streaks/weekly reports.
-- Habit goals and more detailed sleep recovery trends.
+- Editable weekly programme schedules and habit goals.
+- More detailed sleep recovery trends.
 - Notifications, backup and export in later phases.
 - Android build, visual inspection and device testing.
 
