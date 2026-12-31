@@ -6,7 +6,7 @@ import 'package:self_impromptu/core/widgets/app_widgets.dart';
 void main() {
   testWidgets('workspace components remain usable on a narrow screen with large text',
       (tester) async {
-    await tester.view.setPhysicalSize(const Size(360, 800));
+    tester.view.physicalSize = const Size(360, 800);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
