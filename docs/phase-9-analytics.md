@@ -4,7 +4,8 @@
 
 - Local, read-only aggregation from the SQLite database.
 - Selectable 7-day and 30-day activity views (including today).
-- Daily grouped bars for study, programming and workout records.
+- Daily grouped bars for study, programming, workout and sleep records.
+- Period breakdowns of study time by subject, programming time by project, and exercise time by activity.
 - Study, coding, workout and recorded-sleep summary metrics.
 - Habit check-in completion rate.
 - Average book progress and completed-book count.
@@ -35,6 +36,7 @@ The UI explicitly labels all-time metrics and the limitations of study, sleep, h
 
 - `lib/core/analytics/analytics_repository.dart`
 - `lib/features/analytics/analytics_page.dart`
+- `.github/workflows/test.yml`
 - `lib/app/shell.dart`
 - `test/core/analytics/analytics_report_test.dart`
 
@@ -42,7 +44,7 @@ No additional package dependencies were introduced. The activity chart is render
 
 ## Verification status
 
-Unit tests were added for completion-rate calculations and zero-record categories. A GitHub Actions workflow now runs Flutter analysis and tests on pushes and pull requests. No completed workflow run is visible yet, so test execution is not confirmed. The repository currently does not contain an Android platform scaffold; an APK build, visual check on the target phone, populated-database reconciliation and performance test are still required before this phase can be signed off.
+Unit tests were added for completion-rate calculations and zero-record categories. A GitHub Actions workflow now runs Flutter analysis and tests on pushes and pull requests. The first check exposed and led to a fix for a missing SQLite import in the existing habit screen. The initial runs failed before tests could execute; a subsequent run is required to confirm the corrected code. The repository currently does not contain an Android platform scaffold; an APK build, visual check on the target phone, populated-database reconciliation and performance test are still required before this phase can be signed off.
 
 ## Acceptance checklist
 
