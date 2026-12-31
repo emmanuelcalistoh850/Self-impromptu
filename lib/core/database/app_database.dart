@@ -13,18 +13,20 @@ class AppDatabase {
 
   Future<Database> _open() async {
     final path = p.join(await getDatabasesPath(), 'self_impromptu.db');
-    return openDatabase(path, version: 4,
+    return openDatabase(path, version: 5,
       onConfigure: (db) async { await db.execute('PRAGMA foreign_keys = ON'); },
       onUpgrade: (db, oldVersion, newVersion) async {
         if (oldVersion < 2) { for (final sql in projectV2) { await db.execute(sql); } }
         if (oldVersion < 3) { for (final sql in goalsV3) { await db.execute(sql); } }
         if (oldVersion < 4) { for (final sql in journalV4) { await db.execute(sql); } }
+        if (oldVersion < 5) { for (final sql in studyLibraryV5) { await db.execute(sql); } }
       },
       onCreate: (db, version) async {
         for (final sql in schema) { await db.execute(sql); }
         for (final sql in projectV2) { await db.execute(sql); }
         for (final sql in goalsV3) { await db.execute(sql); }
         for (final sql in journalV4) { await db.execute(sql); }
+        for (final sql in studyLibraryV5) { await db.execute(sql); }
       },
     );
   }
@@ -39,6 +41,16 @@ class AppDatabase {
     "ALTER TABLE journal ADD COLUMN achievements TEXT NOT NULL DEFAULT ''",
     "ALTER TABLE journal ADD COLUMN lessons TEXT NOT NULL DEFAULT ''",
     "ALTER TABLE journal ADD COLUMN tomorrow TEXT NOT NULL DEFAULT ''",
+  ];
+
+  static const studyLibraryV5 = <String>[
+    'ALTER TABLE study_sessions ADD COLUMN actual_minutes INTEGER CHECK(actual_minutes IS NULL OR actual_minutes >= 0)',
+    "ALTER TABLE study_sessions ADD COLUMN completed_at TEXT",
+    "ALTER TABLE study_sessions ADD COLUMN notes TEXT NOT NULL DEFAULT ''",
+    "ALTER TABLE books ADD COLUMN author TEXT NOT NULL DEFAULT ''",
+    "ALTER TABLE books ADD COLUMN subject TEXT NOT NULL DEFAULT ''",
+    'ALTER TABLE books ADD COLUMN total_pages INTEGER CHECK(total_pages IS NULL OR total_pages > 0)',
+    'ALTER TABLE books ADD COLUMN current_page INTEGER NOT NULL DEFAULT 0 CHECK(current_page >= 0)',
   ];
 
   static const journalV4 = <String>[
