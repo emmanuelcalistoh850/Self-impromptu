@@ -13,6 +13,8 @@ class AnalyticsPage extends StatefulWidget {
 class _AnalyticsPageState extends State<AnalyticsPage> {
   final repository = AnalyticsRepository();
   int periodDays = 7;
+  DateTime? customStart;
+  DateTime? customEnd;
   late Future<AnalyticsReport> report;
 
   @override
@@ -22,14 +24,50 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
   }
 
   void reload() {
-    setState(() => report = repository.load(days: periodDays));
+    setState(() {
+      report=customStart!=null&&customEnd!=null
+        ?repository.load(startDate:customStart,endDate:customEnd)
+        :repository.load(days:periodDays);
+    });
   }
 
   void changePeriod(int value) {
-    if (value == periodDays) return;
+    if (value == periodDays && customStart==null) return;
     setState(() {
       periodDays = value;
+      customStart=null;
+      customEnd=null;
       report = repository.load(days: value);
+    });
+  }
+
+  Future<void> chooseCustomRange() async {
+    final today=DateTime.now();
+    final initial=DateTimeRange(
+      start:customStart??today.subtract(const Duration(days:6)),
+      end:customEnd??DateTime(today.year,today.month,today.day),
+    );
+    final range=await showDateRangePicker(
+      context:context,
+      firstDate:DateTime(2000),
+      lastDate:DateTime(today.year,today.month,today.day),
+      initialDateRange:initial,
+      helpText:'Choose analytics date range',
+    );
+    if(range==null)return;
+    final count=DateTime(range.end.year,range.end.month,range.end.day)
+      .difference(DateTime(range.start.year,range.start.month,range.start.day)).inDays+1;
+    if(count>366){
+      if(mounted)ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content:Text('Choose a range of 366 days or less.')),
+      );
+      return;
+    }
+    setState(() {
+      customStart=DateTime(range.start.year,range.start.month,range.start.day);
+      customEnd=DateTime(range.end.year,range.end.month,range.end.day);
+      periodDays=count;
+      report=repository.load(startDate:customStart,endDate:customEnd);
     });
   }
 
@@ -48,6 +86,8 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
   Future<void> exportCsv(AnalyticsReport data) async {
     final rows=<List<Object?>>[
       ['record_type','date','metric','value','unit','detail'],
+      ['summary','','period_start',data.daily.first.date.toIso8601String().substring(0,10),'date','Inclusive'],
+      ['summary','','period_end',data.daily.last.date.toIso8601String().substring(0,10),'date','Inclusive'],
       ['summary','','study_minutes',data.studyMinutes,'minutes','Recorded actual minutes, with planned-duration fallback'],
       ['summary','','programming_minutes',data.codingMinutes,'minutes','Stopped project timers'],
       ['summary','','workout_minutes',data.workoutMinutes,'minutes','Logged workout duration'],
@@ -136,16 +176,29 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
               label:const Text('Export CSV report'),
             )),
             const SizedBox(height: 16),
-            Wrap(spacing: 8, children: [
-              ChoiceChip(label: const Text('7 days'), selected: periodDays == 7,
+            Wrap(spacing: 8,runSpacing:6,children: [
+              ChoiceChip(label: const Text('7 days'), selected: customStart==null&&periodDays == 7,
                 onSelected: (_) => changePeriod(7)),
-              ChoiceChip(label: const Text('30 days'), selected: periodDays == 30,
+              ChoiceChip(label: const Text('30 days'), selected: customStart==null&&periodDays == 30,
                 onSelected: (_) => changePeriod(30)),
-              ChoiceChip(label: const Text('90 days'), selected: periodDays == 90,
+              ChoiceChip(label: const Text('90 days'), selected: customStart==null&&periodDays == 90,
                 onSelected: (_) => changePeriod(90)),
-              ChoiceChip(label: const Text('1 year'), selected: periodDays == 365,
+              ChoiceChip(label: const Text('1 year'), selected: customStart==null&&periodDays == 365,
                 onSelected: (_) => changePeriod(365)),
+              ActionChip(
+                avatar:const Icon(Icons.date_range_outlined,size:18),
+                label:Text(customStart==null?'Custom range':'Change range'),
+                onPressed:chooseCustomRange,
+              ),
             ]),
+            if(customStart!=null&&customEnd!=null)
+              Padding(
+                padding:const EdgeInsets.only(top:8),
+                child:Text(
+                  '${customStart!.toIso8601String().substring(0,10)} to ${customEnd!.toIso8601String().substring(0,10)}',
+                  style:Theme.of(context).textTheme.bodySmall,
+                ),
+              ),
             const SizedBox(height: 8),
             _ActivityChart(days: data.daily),
             const SizedBox(height: 8),
