@@ -48,5 +48,12 @@ void main() {
     expect(migration,contains('ADD COLUMN intensity'));
     expect(migration,contains('ADD COLUMN quality'));
   });
+  test('Version 7 migration adds programming work-log context', () {
+    final migration=AppDatabase.programmingV7.join('\\n');
+    expect(migration,contains('ADD COLUMN task_id'));
+    expect(migration,contains('ADD COLUMN language'));
+    expect(migration,contains('ADD COLUMN description'));
+    expect(AppDatabase.schemaVersion,7);
+  });
 
 }
