@@ -358,7 +358,7 @@ class _FitnessPageState extends State<FitnessPage> {
                 Expanded(
                   child: AppMetricCard(
                     label: 'Workout records',
-                    value: '\${data.length}',
+                    value: '${data.length}',
                     icon: Icons.fitness_center_rounded,
                   ),
                 ),
@@ -486,7 +486,7 @@ class _FitnessPageState extends State<FitnessPage> {
                         ],
                       ),
                       Text(
-                        '\${r['date']} · \${r['duration_minutes']} minutes',
+                        '${r['date']} · ${r['duration_minutes']} minutes',
                         style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                           color: Theme.of(context).colorScheme.primary,
                           fontWeight: FontWeight.w600,
@@ -498,14 +498,14 @@ class _FitnessPageState extends State<FitnessPage> {
                         runSpacing: 7,
                         children: [
                           if (r['sets'] != null)
-                            AppStatusChip(label: '\${r['sets']} sets'),
+                            AppStatusChip(label: '${r['sets']} sets'),
                           if (r['reps'] != null)
-                            AppStatusChip(label: '\${r['reps']} reps'),
+                            AppStatusChip(label: '${r['reps']} reps'),
                           if (r['rounds'] != null)
-                            AppStatusChip(label: '\${r['rounds']} rounds'),
+                            AppStatusChip(label: '${r['rounds']} rounds'),
                           if (r['intensity'] != null)
                             AppStatusChip(
-                              label: 'Intensity \${r['intensity']}/10',
+                              label: 'Intensity ${r['intensity']}/10',
                               status: 'active',
                             ),
                         ],
