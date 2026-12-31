@@ -46,7 +46,7 @@ class _ProjectsPageState extends State<ProjectsPage> {
           children: [
             const AppPageHeader(
               eyebrow: 'PLAN & DELIVER',
-              title: 'Projects',
+              title: 'Project overview',
               subtitle: 'Break important work into tasks and track time spent.',
               icon: Icons.work_outline_rounded,
             ),
