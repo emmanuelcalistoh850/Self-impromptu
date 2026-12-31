@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+
+import '../../core/widgets/app_widgets.dart';
 import '../../core/database/app_database.dart';
 
 class GoalsPage extends StatefulWidget {
@@ -68,29 +70,154 @@ class _GoalsPageState extends State<GoalsPage> {
     refresh();
   }
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Goals')),
-    floatingActionButton: FloatingActionButton(onPressed: addGoal, child: const Icon(Icons.add)),
-    body: FutureBuilder<List<Map<String,Object?>>>(future:goals, builder:(context,s) {
-      if (s.hasError) return Center(child:TextButton(onPressed:refresh, child:const Text('Could not load goals. Retry')));
-      if (!s.hasData) return const Center(child:CircularProgressIndicator());
-      if (s.data!.isEmpty) return const Center(child:Text('No goals yet. Add a goal to begin.'));
-      return ListView(children: [for(final g in s.data!)
-        Card(child: ListTile(onTap:()=>detail(g), title:Text(g['title'] as String),
-          subtitle:Column(crossAxisAlignment:CrossAxisAlignment.start, children:[
-            Text("${g['category']} · ${g['period']} · ${g['priority']} · ${g['status']}"),
-            if(g['target_date'] != null) Text('Due: ${g['target_date']}'),
-            if((g['total'] as int)>0) LinearProgressIndicator(value:(g['done'] as int)/(g['total'] as int)),
-            Text("${g['done']}/${g['total']} milestones"),
-          ]), trailing:PopupMenuButton<String>(
-            onSelected:(v){if(v=='edit')editGoal(g);if(v=='open')detail(g);},
-            itemBuilder:(_)=>const [
-              PopupMenuItem(value:'open',child:Text('Milestones')),
-              PopupMenuItem(value:'edit',child:Text('Edit goal')),
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Goals')),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: addGoal,
+        icon: const Icon(Icons.add_rounded),
+        label: const Text('New goal'),
+      ),
+      body: FutureBuilder<List<Map<String,Object?>>>(
+        future: goals,
+        builder: (context, snapshot) {
+          if (snapshot.hasError) {
+            return AppErrorState(
+              message: 'Goals could not be loaded. Your existing goals are unchanged.',
+              onRetry: refresh,
+            );
+          }
+          if (!snapshot.hasData) return const AppLoadingState();
+          final rows = snapshot.data!;
+          final active = rows.where((g) => g['status'] == 'active').length;
+          final completed = rows.where((g) => g['status'] == 'completed').length;
+          final totalMilestones = rows.fold<int>(
+            0, (sum, g) => sum + ((g['total'] as num?)?.toInt() ?? 0),
+          );
+          final doneMilestones = rows.fold<int>(
+            0, (sum, g) => sum + ((g['done'] as num?)?.toInt() ?? 0),
+          );
+          return ListView(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 90),
+            children: [
+              const AppPageHeader(
+                eyebrow: 'LONG-TERM DIRECTION',
+                title: 'Goals & milestones',
+                subtitle: 'Turn larger ambitions into measurable steps.',
+                icon: Icons.flag_rounded,
+              ),
+              const SizedBox(height: 14),
+              Row(
+                children: [
+                  Expanded(
+                    child: AppMetricCard(
+                      label: 'Active goals',
+                      value: '$active',
+                      icon: Icons.track_changes_rounded,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: AppMetricCard(
+                      label: 'Completed goals',
+                      value: '$completed',
+                      icon: Icons.emoji_events_outlined,
+                      accent: Theme.of(context).colorScheme.tertiary,
+                    ),
+                  ),
+                ],
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(3, 3, 3, 14),
+                child: Text(
+                  'Milestones completed: $doneMilestones / $totalMilestones',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ),
+              const AppSectionHeader(
+                title: 'Your goals',
+                subtitle: 'Open a goal to manage its milestones',
+              ),
+              const SizedBox(height: 8),
+              if (rows.isEmpty)
+                AppEmptyState(
+                  icon: Icons.flag_outlined,
+                  title: 'Give your effort a direction',
+                  message: 'Create a goal and define the milestones that will move it forward.',
+                  actionLabel: 'Create a goal',
+                  onAction: () => addGoal(),
+                ),
+              for (final g in rows)
+                Card(
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(18),
+                    onTap: () => detail(g),
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(14, 14, 8, 14),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(g['title'] as String,
+                                    style: Theme.of(context).textTheme.titleMedium),
+                              ),
+                              AppStatusChip(
+                                label: g['status'] as String? ?? 'active',
+                                status: g['status'] as String?,
+                              ),
+                              PopupMenuButton<String>(
+                                tooltip: 'Goal actions',
+                                onSelected: (v) {
+                                  if (v == 'edit') editGoal(g);
+                                  if (v == 'open') detail(g);
+                                },
+                                itemBuilder: (_) => const [
+                                  PopupMenuItem(value: 'open', child: Text('Milestones')),
+                                  PopupMenuItem(value: 'edit', child: Text('Edit goal')),
+                                ],
+                              ),
+                            ],
+                          ),
+                          Text(
+                            '${g['category']} · ${g['period']} · ${g['priority']} priority',
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
+                          if (g['target_date'] != null) ...[
+                            const SizedBox(height: 5),
+                            Text('Target date: ${g['target_date']}',
+                                style: Theme.of(context).textTheme.bodySmall),
+                          ],
+                          const SizedBox(height: 10),
+                          Builder(builder: (context) {
+                            final total = (g['total'] as num? ?? 0).toInt();
+                            final done = (g['done'] as num? ?? 0).toInt();
+                            final progress = total == 0 ? 0.0 : done / total;
+                            return Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                ClipRRect(
+                                  borderRadius: BorderRadius.circular(8),
+                                  child: LinearProgressIndicator(value: progress, minHeight: 7),
+                                ),
+                                const SizedBox(height: 5),
+                                Text('$done / $total milestones complete',
+                                    style: Theme.of(context).textTheme.bodySmall),
+                              ],
+                            );
+                          }),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
             ],
-          )))]);
-    }),
-  );
+          );
+        },
+      ),
+    );
+  }
 }
 
 class _GoalDetail extends StatefulWidget {
