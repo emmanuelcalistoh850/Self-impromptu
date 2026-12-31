@@ -48,6 +48,14 @@ class AnalyticsReport {
   final double averageMood;
   final double averageProductivity;
   final int ratedJournalEntries;
+  final int pagesRead;
+  final int totalPagesTracked;
+  final Map<String,int> pagesReadBySubject;
+  final int workoutSets;
+  final int workoutReps;
+  final int workoutRounds;
+  final double averageWorkoutIntensity;
+  final int ratedWorkoutEntries;
   final Map<String, int> studyMinutesBySubject;
   final Map<String, int> codingMinutesByProject;
   final Map<String, int> workoutMinutesByActivity;
@@ -77,6 +85,14 @@ class AnalyticsReport {
     required this.averageMood,
     required this.averageProductivity,
     required this.ratedJournalEntries,
+    required this.pagesRead,
+    required this.totalPagesTracked,
+    required this.pagesReadBySubject,
+    required this.workoutSets,
+    required this.workoutReps,
+    required this.workoutRounds,
+    required this.averageWorkoutIntensity,
+    required this.ratedWorkoutEntries,
     required this.studyMinutesBySubject,
     required this.codingMinutesByProject,
     required this.workoutMinutesByActivity,
@@ -160,19 +176,33 @@ class AnalyticsRepository {
 
     final workoutRows = await db.query(
       'workouts',
-      columns: ['date', 'duration_minutes', 'activity'],
+      columns: ['date','duration_minutes','activity','sets','reps','rounds','intensity'],
     );
-    var workoutMinutes = 0;
-    final workoutMinutesByActivity = <String, int>{};
-    for (final row in workoutRows) {
+    var workoutMinutes=0;
+    var workoutSets=0,workoutReps=0,workoutRounds=0,intensityTotal=0,intensityCount=0;
+    var ratedWorkoutEntries=0;
+    final workoutMinutesByActivity=<String,int>{};
+    for(final row in workoutRows){
       final date = _parseDate(row['date']);
       if (date == null) continue;
       final minutes = (row['duration_minutes'] as num?)?.toInt() ?? 0;
       if (minutes < 0) continue;
       final key = _dateKey(date);
       if (daily.containsKey(key)) {
-        workoutMinutes += minutes;
-        daily[key]!.workoutMinutes += minutes;
+        workoutMinutes+=minutes;
+        daily[key]!.workoutMinutes+=minutes;
+        final sets=(row['sets'] as num?)?.toInt();
+        final reps=(row['reps'] as num?)?.toInt();
+        final rounds=(row['rounds'] as num?)?.toInt();
+        final intensity=(row['intensity'] as num?)?.toInt();
+        if(sets!=null)workoutSets+=sets;
+        if(reps!=null)workoutReps+=reps*(sets??1);
+        if(rounds!=null)workoutRounds+=rounds;
+        if(intensity!=null&&intensity>=1&&intensity<=10){
+          intensityTotal+=intensity;
+          intensityCount++;
+          ratedWorkoutEntries++;
+        }
         final activity = (row['activity'] as String?)?.trim();
         final category = activity == null || activity.isEmpty ? 'Other' : activity;
         workoutMinutesByActivity[category] =
@@ -233,7 +263,20 @@ class AnalyticsRepository {
     final completedMilestones =
         milestoneRows.where((row) => row['done'] == 1).length;
 
-    final bookRows = await db.query('books', columns: ['progress']);
+    final bookRows = await db.query('books', columns: ['progress','total_pages','current_page','subject']);
+    var pagesRead=0,totalPagesTracked=0;
+    final pagesReadBySubject=<String,int>{};
+    for(final row in bookRows){
+      final total=(row['total_pages'] as num?)?.toInt();
+      final current=(row['current_page'] as num?)?.toInt()??0;
+      if(total==null||total<=0)continue;
+      final bounded=current.clamp(0,total).toInt();
+      pagesRead+=bounded;
+      totalPagesTracked+=total;
+      final subject=(row['subject'] as String?)?.trim();
+      final key=subject==null||subject.isEmpty?'Uncategorised':subject;
+      pagesReadBySubject[key]=(pagesReadBySubject[key]??0)+bounded;
+    }
     final totalBooks = bookRows.length;
     final bookProgressTotal = bookRows.fold<double>(
       0,
@@ -296,6 +339,14 @@ class AnalyticsRepository {
       averageMood: moodCount==0?0:moodTotal/moodCount,
       averageProductivity: productivityCount==0?0:productivityTotal/productivityCount,
       ratedJournalEntries: ratedJournalEntries,
+      pagesRead:pagesRead,
+      totalPagesTracked:totalPagesTracked,
+      pagesReadBySubject:pagesReadBySubject,
+      workoutSets:workoutSets,
+      workoutReps:workoutReps,
+      workoutRounds:workoutRounds,
+      averageWorkoutIntensity:intensityCount==0?0:intensityTotal/intensityCount,
+      ratedWorkoutEntries:ratedWorkoutEntries,
       studyMinutesBySubject: studyMinutesBySubject,
       codingMinutesByProject: codingMinutesByProject,
       workoutMinutesByActivity: workoutMinutesByActivity,
