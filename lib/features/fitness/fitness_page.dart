@@ -243,11 +243,12 @@ class _FitnessPageState extends State<FitnessPage> {
         ),
       ],
     )));
+    final notesValue=notes.text.trim();
     notes.dispose();
     if(result!=true)return;
     try{
       final db=await AppDatabase.instance.database;
-      final values={'start_at':start.toIso8601String(),'end_at':end.toIso8601String(),'quality':quality,'notes':notes.text.trim()};
+      final values={'start_at':start.toIso8601String(),'end_at':end.toIso8601String(),'quality':quality,'notes':notesValue};
       if(existing==null){await db.insert('sleep_logs',values);}
       else{await db.update('sleep_logs',values,where:'id=?',whereArgs:[existing['id']]);}
       refresh();
