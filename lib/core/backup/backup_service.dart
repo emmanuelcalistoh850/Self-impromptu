@@ -29,12 +29,10 @@ class BackupInspection {
 }
 
 class _ValidatedBackup {
-  final Map<String,dynamic> manifest;
   final Map<String,List<int>> files;
   final BackupInspection inspection;
 
   const _ValidatedBackup({
-    required this.manifest,
     required this.files,
     required this.inspection,
   });
@@ -231,7 +229,6 @@ class BackupService {
     await _validateDatabaseBytes(databaseBytes,schema);
 
     return _ValidatedBackup(
-      manifest:manifest,
       files:extracted,
       inspection:BackupInspection(
         createdAt:createdAt,
