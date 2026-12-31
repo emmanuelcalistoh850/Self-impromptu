@@ -3,6 +3,7 @@ import '../features/study/study_page.dart';
 import '../features/library/library_page.dart';
 import '../features/fitness/fitness_page.dart';
 import '../features/habits/habits_page.dart';
+import '../features/projects/projects_page.dart';
 import '../core/database/dashboard_repository.dart';
 
 class AppShell extends StatefulWidget {
@@ -23,7 +24,7 @@ class _AppShellState extends State<AppShell> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: Text(selected == 0 ? 'Self Impromptu' : labels[selected])),
-    body: selected == 0 ? const _Home() : selected == 1 ? const StudyPage() : selected == 3 ? const HabitsPage() : selected == 4 ? const _MorePage() : Center(
+    body: selected == 0 ? const _Home() : selected == 1 ? const StudyPage() : selected == 2 ? const ProjectsPage() : selected == 3 ? const HabitsPage() : selected == 4 ? const _MorePage() : Center(
       child: Text('${labels[selected]} module — coming in a later phase'),
     ),
     bottomNavigationBar: NavigationBar(
