@@ -146,14 +146,14 @@ jobs:
           if 'Properties()' not in gradle_text:
               gradle_text = gradle_text.replace(
                   'plugins {',
-                  'import java.util.Properties\\n\\nplugins {',
+                  'import java.util.Properties\n\nplugins {',
                   1,
               )
               gradle_text = gradle_text.replace(
                   'android {',
-                  'val releaseProperties = Properties()\\n' +
-                  'val releasePropertiesFile = rootProject.file("key.properties")\\n' +
-                  'releaseProperties.load(releasePropertiesFile.inputStream())\\n\\n' +
+                  'val releaseProperties = Properties()\n' +
+                  'val releasePropertiesFile = rootProject.file("key.properties")\n' +
+                  'releaseProperties.load(releasePropertiesFile.inputStream())\n\n' +
                   'android {',
                   1,
               )
