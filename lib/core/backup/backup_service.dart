@@ -132,7 +132,7 @@ class BackupService {
 
     final archive=Archive();
     for(final entry in entries){archive.addFile(entry);}
-    final zipBytes=ZipEncoder().encodeBytes(archive);
+    final zipBytes=ZipEncoder().encode(archive)!;
     if(zipBytes.length>maximumArchiveBytes)throw StateError('The compressed backup exceeds 256 MB.');
     final directory=await _backupDirectory();
     final output=File(p.join(directory.path,'self-impromptu-${_stamp(createdAt)}.zip'));
