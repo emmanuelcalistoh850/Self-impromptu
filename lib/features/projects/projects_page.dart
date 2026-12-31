@@ -330,7 +330,7 @@ class _ProjectDetailState extends State<ProjectDetail> {
                   children: [
                     AppPageHeader(
                       eyebrow: 'PROJECT BOARD',
-                      title: widget.project['title'] as String,
+                      title: 'Task board',
                       subtitle: 'Move each task forward and keep deadlines visible.',
                       icon: Icons.view_kanban_rounded,
                     ),
