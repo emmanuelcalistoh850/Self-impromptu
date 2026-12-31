@@ -96,6 +96,53 @@ class _ProjectDetailState extends State<ProjectDetail> {
     final d=await entryDialog(context,'New task',task:true);
     if(d!=null)await run(()=>repo.addTask(id,d['title']!,d['priority']!,d['due']));
   }
+
+  Future<void> startTimer() async {
+    final available=await repo.tasks(id);
+    if(!mounted)return;
+    int? taskId;
+    String language='';
+    final description=TextEditingController();
+    final languages=['','Python','Dart','Flutter','Java','JavaScript','TypeScript','C','C++','C#','MQL5','SQL','HTML/CSS','Other'];
+    final ok=await showDialog<bool>(context:context,builder:(ctx)=>StatefulBuilder(builder:(ctx,set)=>AlertDialog(
+      title:const Text('Start project timer'),
+      content:SingleChildScrollView(child:Column(mainAxisSize:MainAxisSize.min,children:[
+        DropdownButtonFormField<int?>(
+          initialValue:taskId,
+          decoration:const InputDecoration(labelText:'Task (optional)'),
+          items:[
+            const DropdownMenuItem<int?>(value:null,child:Text('General project work')),
+            for(final task in available)DropdownMenuItem<int?>(
+              value:(task['id'] as num).toInt(),
+              child:Text(task['title'] as String,overflow:TextOverflow.ellipsis),
+            ),
+          ],
+          onChanged:(v)=>set(()=>taskId=v),
+        ),
+        DropdownButtonFormField<String>(
+          initialValue:language,
+          decoration:const InputDecoration(labelText:'Programming language / tool'),
+          items:[for(final value in languages)DropdownMenuItem(value:value,child:Text(value.isEmpty?'Not specified':value))],
+          onChanged:(v)=>set(()=>language=v??''),
+        ),
+        TextField(
+          controller:description,
+          maxLength:500,
+          maxLines:2,
+          decoration:const InputDecoration(labelText:'Work description (optional)'),
+        ),
+      ])),
+      actions:[
+        TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Cancel')),
+        FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Start timer')),
+      ],
+    )));
+    final workDescription=description.text.trim();
+    description.dispose();
+    if(ok==true){
+      await run(()=>repo.start(id,taskId:taskId,language:language,description:workDescription));
+    }
+  }
   Future<void> editProject()async{
     String status=widget.project['status'] as String,notes=widget.project['notes'] as String? ?? '';
     final ok=await showDialog<bool>(context:context,builder:(ctx)=>StatefulBuilder(builder:(ctx,set)=>AlertDialog(
@@ -139,8 +186,16 @@ class _ProjectDetailState extends State<ProjectDetail> {
         });
         return ListView(padding:const EdgeInsets.all(12),children:[
           Card(child:ListTile(leading:const Icon(Icons.timer_outlined),title:Text('Total tracked: ${totalMinutes~/60}h ${totalMinutes%60}m'),subtitle:Text('${rows.length} time entries'))),
-          FilledButton.icon(onPressed:()=>run(()=>active?repo.stop(id):repo.start(id)),icon:Icon(active?Icons.stop:Icons.play_arrow),label:Text(active?'Stop timer':'Start timer')),
-          for(final r in rows)Card(child:ListTile(title:Text(r['end_at']==null?'Running':'Completed'),subtitle:Text("${r['start_at']} → ${r['end_at']??'now'}"))),
+          FilledButton.icon(onPressed:()=>active?run(()=>repo.stop(id)):startTimer(),icon:Icon(active?Icons.stop:Icons.play_arrow),label:Text(active?'Stop timer':'Start timer')),
+          for(final r in rows)Card(child:ListTile(
+            title:Text(r['end_at']==null?'Running':'Completed'),
+            subtitle:Text([
+              if((r['task_title'] as String? ?? '').isNotEmpty)r['task_title'] as String,
+              if((r['language'] as String? ?? '').isNotEmpty)r['language'] as String,
+              if((r['description'] as String? ?? '').isNotEmpty)r['description'] as String,
+              "${r['start_at']} → ${r['end_at']??'now'}",
+            ].join(' · ')),
+          )),
         ]);
       }),
       Padding(padding:const EdgeInsets.all(16),child:Text(widget.project['notes'] as String? ?? '')),
