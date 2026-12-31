@@ -65,6 +65,9 @@ class AnalyticsReport {
     required this.totalTasks,
     required this.completedTasks,
     required this.journalEntries,
+    required this.studyMinutesBySubject,
+    required this.codingMinutesByProject,
+    required this.workoutMinutesByActivity,
   });
 
   double get goalCompletionRate =>
@@ -96,10 +99,11 @@ class AnalyticsRepository {
 
     final studyRows = await db.query(
       'study_sessions',
-      columns: ['starts_at', 'ends_at'],
+      columns: ['starts_at', 'ends_at', 'subject'],
       where: "status = 'completed'",
     );
     var studyMinutes = 0;
+    final studyMinutesBySubject = <String, int>{};
     for (final row in studyRows) {
       final start = _parseDate(row['starts_at']);
       final end = _parseDate(row['ends_at']);
@@ -109,15 +113,20 @@ class AnalyticsRepository {
       if (daily.containsKey(key)) {
         studyMinutes += minutes;
         daily[key]!.studyMinutes += minutes;
+        final subject = (row['subject'] as String?)?.trim();
+        final category = subject == null || subject.isEmpty ? 'Unassigned' : subject;
+        studyMinutesBySubject[category] =
+            (studyMinutesBySubject[category] ?? 0) + minutes;
       }
     }
 
-    final workRows = await db.query(
-      'work_logs',
-      columns: ['start_at', 'end_at'],
-      where: 'end_at IS NOT NULL',
+    final workRows = await db.rawQuery(
+      'SELECT w.start_at, w.end_at, p.title AS project_title '
+      'FROM work_logs w LEFT JOIN projects p ON p.id = w.project_id '
+      'WHERE w.end_at IS NOT NULL',
     );
     var codingMinutes = 0;
+    final codingMinutesByProject = <String, int>{};
     for (final row in workRows) {
       final start = _parseDate(row['start_at']);
       final end = _parseDate(row['end_at']);
@@ -127,11 +136,19 @@ class AnalyticsRepository {
       if (daily.containsKey(key)) {
         codingMinutes += minutes;
         daily[key]!.codingMinutes += minutes;
+        final project = (row['project_title'] as String?)?.trim();
+        final category = project == null || project.isEmpty ? 'Unknown project' : project;
+        codingMinutesByProject[category] =
+            (codingMinutesByProject[category] ?? 0) + minutes;
       }
     }
 
-    final workoutRows = await db.query('workouts');
+    final workoutRows = await db.query(
+      'workouts',
+      columns: ['date', 'duration_minutes', 'activity'],
+    );
     var workoutMinutes = 0;
+    final workoutMinutesByActivity = <String, int>{};
     for (final row in workoutRows) {
       final date = _parseDate(row['date']);
       if (date == null) continue;
@@ -141,6 +158,10 @@ class AnalyticsRepository {
       if (daily.containsKey(key)) {
         workoutMinutes += minutes;
         daily[key]!.workoutMinutes += minutes;
+        final activity = (row['activity'] as String?)?.trim();
+        final category = activity == null || activity.isEmpty ? 'Other' : activity;
+        workoutMinutesByActivity[category] =
+            (workoutMinutesByActivity[category] ?? 0) + minutes;
       }
     }
 
@@ -249,6 +270,9 @@ class AnalyticsRepository {
       totalTasks: taskRows.length,
       completedTasks: completedTasks,
       journalEntries: journalRows.length,
+      studyMinutesBySubject: studyMinutesBySubject,
+      codingMinutesByProject: codingMinutesByProject,
+      workoutMinutesByActivity: workoutMinutesByActivity,
     );
   }
 }
