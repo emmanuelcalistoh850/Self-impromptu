@@ -14,6 +14,14 @@ AnalyticsReport report({
   double averageMood = 0,
   double averageProductivity = 0,
   int ratedJournalEntries = 0,
+  int pagesRead = 0,
+  int totalPagesTracked = 0,
+  Map<String,int> pagesReadBySubject = const {},
+  int workoutSets = 0,
+  int workoutReps = 0,
+  int workoutRounds = 0,
+  double averageWorkoutIntensity = 0,
+  int ratedWorkoutEntries = 0,
 }) => AnalyticsReport(
   periodDays: 7,
   daily: [DailyAnalytics(DateTime(2026, 12, 31))],
@@ -39,6 +47,14 @@ AnalyticsReport report({
   averageMood: averageMood,
   averageProductivity: averageProductivity,
   ratedJournalEntries: ratedJournalEntries,
+  pagesRead:pagesRead,
+  totalPagesTracked:totalPagesTracked,
+  pagesReadBySubject:pagesReadBySubject,
+  workoutSets:workoutSets,
+  workoutReps:workoutReps,
+  workoutRounds:workoutRounds,
+  averageWorkoutIntensity:averageWorkoutIntensity,
+  ratedWorkoutEntries:ratedWorkoutEntries,
   studyMinutesBySubject: const {},
   codingMinutesByProject: const {},
   workoutMinutesByActivity: const {},
@@ -72,6 +88,14 @@ void main() {
         averageMood: 4.2,
         averageProductivity: 3.8,
         ratedJournalEntries: 5,
+        pagesRead: 120,
+        totalPagesTracked: 400,
+        pagesReadBySubject: const {'Programming': 80, 'Business': 40},
+        workoutSets: 15,
+        workoutReps: 150,
+        workoutRounds: 6,
+        averageWorkoutIntensity: 7.5,
+        ratedWorkoutEntries: 3,
       );
 
       expect(value.goalCompletionRate, 0.5);
@@ -82,6 +106,14 @@ void main() {
       expect(value.averageMood, 4.2);
       expect(value.averageProductivity, 3.8);
       expect(value.ratedJournalEntries, 5);
+      expect(value.pagesRead, 120);
+      expect(value.totalPagesTracked, 400);
+      expect(value.pagesReadBySubject['Programming'], 80);
+      expect(value.workoutSets, 15);
+      expect(value.workoutReps, 150);
+      expect(value.workoutRounds, 6);
+      expect(value.averageWorkoutIntensity, 7.5);
+      expect(value.ratedWorkoutEntries, 3);
     });
 
     test('returns zero when a category has no records', () {
