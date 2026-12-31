@@ -201,7 +201,7 @@ class AnalyticsRepository {
     final totalBooks = bookRows.length;
     final bookProgressTotal = bookRows.fold<double>(
       0,
-      (sum, row) => sum + ((row['progress'] as num?)?.toDouble() ?? 0),
+      (sum, row) => sum + ((row['progress'] as num?)?.toDouble() ?? 0.0),
     );
     final completedBooks = bookRows
         .where((row) => ((row['progress'] as num?)?.toDouble() ?? 0) >= 1)
