@@ -106,8 +106,10 @@ class AnalyticsRepository {
       if (start == null || end == null || !end.isAfter(start)) continue;
       final key = _dateKey(start);
       final minutes = end.difference(start).inMinutes;
-      studyMinutes += minutes;
-      if (daily.containsKey(key)) daily[key]!.studyMinutes += minutes;
+      if (daily.containsKey(key)) {
+        studyMinutes += minutes;
+        daily[key]!.studyMinutes += minutes;
+      }
     }
 
     final workRows = await db.query(
@@ -122,8 +124,10 @@ class AnalyticsRepository {
       if (start == null || end == null || !end.isAfter(start)) continue;
       final key = _dateKey(start);
       final minutes = end.difference(start).inMinutes;
-      codingMinutes += minutes;
-      if (daily.containsKey(key)) daily[key]!.codingMinutes += minutes;
+      if (daily.containsKey(key)) {
+        codingMinutes += minutes;
+        daily[key]!.codingMinutes += minutes;
+      }
     }
 
     final workoutRows = await db.query('workouts');
@@ -134,8 +138,10 @@ class AnalyticsRepository {
       final minutes = (row['duration_minutes'] as num?)?.toInt() ?? 0;
       if (minutes < 0) continue;
       final key = _dateKey(date);
-      workoutMinutes += minutes;
-      if (daily.containsKey(key)) daily[key]!.workoutMinutes += minutes;
+      if (daily.containsKey(key)) {
+        workoutMinutes += minutes;
+        daily[key]!.workoutMinutes += minutes;
+      }
     }
 
     final sleepRows = await db.query('sleep_logs');
