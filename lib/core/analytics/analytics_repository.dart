@@ -42,6 +42,9 @@ class AnalyticsReport {
   final int totalTasks;
   final int completedTasks;
   final int journalEntries;
+  final Map<String, int> studyMinutesBySubject;
+  final Map<String, int> codingMinutesByProject;
+  final Map<String, int> workoutMinutesByActivity;
 
   const AnalyticsReport({
     required this.periodDays,
