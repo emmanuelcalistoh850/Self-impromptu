@@ -170,7 +170,7 @@ class BackupService {
       }
       if(extracted.containsKey(name))throw StateError('Backup contains duplicate entries.');
       if(entry.size<0||entry.size>maximumSingleFileBytes)throw StateError('Backup entry exceeds the file-size limit.');
-      final content=entry.content;
+      final content=List<int>.from(entry.content as List);
       if(content.length!=entry.size)throw StateError('Backup entry size is inconsistent.');
       expandedBytes+=content.length;
       if(expandedBytes>maximumExpandedBytes)throw StateError('Backup expands beyond the 512 MB safety limit.');
