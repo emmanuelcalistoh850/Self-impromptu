@@ -80,7 +80,7 @@ class _AppShellState extends State<AppShell> {
           if (selected == 0)
             IconButton(
               tooltip: 'More modules',
-              onPressed: () => setState(() => selected = 4),
+              onPressed: () => select(4),
               icon: const Icon(Icons.apps_rounded),
             ),
           const SizedBox(width: 6),
