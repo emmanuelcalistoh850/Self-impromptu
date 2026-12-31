@@ -294,7 +294,7 @@ class _GoalDetailState extends State<_GoalDetail> {
             children: [
               AppPageHeader(
                 eyebrow: 'GOAL MILESTONES',
-                title: widget.title,
+                title: 'Milestone checklist',
                 subtitle: 'Mark each meaningful step as you make progress.',
                 icon: Icons.flag_rounded,
               ),
