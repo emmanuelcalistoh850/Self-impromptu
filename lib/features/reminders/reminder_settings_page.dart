@@ -117,7 +117,7 @@ class _ReminderSettingsPageState extends State<ReminderSettingsPage> {
         children: [
           const AppPageHeader(
             eyebrow: 'STAY ON TRACK',
-            title: 'Reminders',
+            title: 'Notification schedule',
             subtitle: 'Choose which events should prompt you during the day.',
             icon: Icons.notifications_active_rounded,
           ),
