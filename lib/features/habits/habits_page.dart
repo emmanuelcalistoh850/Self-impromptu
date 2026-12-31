@@ -162,7 +162,7 @@ class _HabitsPageState extends State<HabitsPage> {
           children: [
             const AppPageHeader(
               eyebrow: 'DAILY ROUTINES',
-              title: 'Habits',
+              title: 'Habit tracker',
               subtitle: 'Small repeatable actions build long-term consistency.',
               icon: Icons.check_circle_rounded,
             ),
