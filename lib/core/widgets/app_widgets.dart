@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../theme/app_theme.dart';
 
 /// Consistent page introduction used by each Self Impromptu workspace.
 class AppPageHeader extends StatelessWidget {
