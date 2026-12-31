@@ -105,7 +105,7 @@ jobs:
               raise SystemExit('file_picker Android Gradle file not found')
           for p in files:
               s = p.read_text()
-              s, n = re.subn(r'(compileSdk(?:Version)?\s*(?:=\s*)?)\d+', r'\g<1>36', s)
+              s, n = re.subn(r'(compileSdk(?:Version)?\s*(?:=\s*)?)\d+', r'\g<1>37', s)
               if not n:
                   raise SystemExit(f'Could not locate compileSdk in {p}')
               p.write_text(s)
