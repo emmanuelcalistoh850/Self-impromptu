@@ -2,6 +2,7 @@ import 'package:sqflite/sqflite.dart';
 import 'package:path/path.dart' as p;
 
 class AppDatabase {
+  static const int schemaVersion = 5;
   AppDatabase._();
   static final instance = AppDatabase._();
   Future<Database>? _opening;
@@ -12,8 +13,8 @@ class AppDatabase {
   });
 
   Future<Database> _open() async {
-    final path = p.join(await getDatabasesPath(), 'self_impromptu.db');
-    return openDatabase(path, version: 5,
+    final path = await databasePath;
+    return openDatabase(path, version: schemaVersion,
       onConfigure: (db) async { await db.execute('PRAGMA foreign_keys = ON'); },
       onUpgrade: (db, oldVersion, newVersion) async {
         if (oldVersion < 2) { for (final sql in projectV2) { await db.execute(sql); } }
@@ -29,6 +30,28 @@ class AppDatabase {
         for (final sql in studyLibraryV5) { await db.execute(sql); }
       },
     );
+  }
+
+  static Future<String> get databasePath async =>
+      p.join(await getDatabasesPath(), 'self_impromptu.db');
+
+  Future<void> checkpoint() async {
+    final opening=_opening;
+    if(opening==null)return;
+    final db=await opening;
+    await db.rawQuery('PRAGMA wal_checkpoint(FULL)');
+  }
+
+  Future<void> close() async {
+    final opening=_opening;
+    if(opening==null)return;
+    try {
+      final db=await opening;
+      await db.rawQuery('PRAGMA wal_checkpoint(TRUNCATE)');
+      await db.close();
+    } finally {
+      _opening=null;
+    }
   }
 
   static const goalsV3 = <String>[
