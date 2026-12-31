@@ -13,16 +13,18 @@ class AppDatabase {
 
   Future<Database> _open() async {
     final path = p.join(await getDatabasesPath(), 'self_impromptu.db');
-    return openDatabase(path, version: 3,
+    return openDatabase(path, version: 4,
       onConfigure: (db) async { await db.execute('PRAGMA foreign_keys = ON'); },
       onUpgrade: (db, oldVersion, newVersion) async {
         if (oldVersion < 2) { for (final sql in projectV2) { await db.execute(sql); } }
         if (oldVersion < 3) { for (final sql in goalsV3) { await db.execute(sql); } }
+        if (oldVersion < 4) { for (final sql in journalV4) { await db.execute(sql); } }
       },
       onCreate: (db, version) async {
         for (final sql in schema) { await db.execute(sql); }
         for (final sql in projectV2) { await db.execute(sql); }
         for (final sql in goalsV3) { await db.execute(sql); }
+        for (final sql in journalV4) { await db.execute(sql); }
       },
     );
   }
@@ -37,6 +39,11 @@ class AppDatabase {
     "ALTER TABLE journal ADD COLUMN achievements TEXT NOT NULL DEFAULT ''",
     "ALTER TABLE journal ADD COLUMN lessons TEXT NOT NULL DEFAULT ''",
     "ALTER TABLE journal ADD COLUMN tomorrow TEXT NOT NULL DEFAULT ''",
+  ];
+
+  static const journalV4 = <String>[
+    'ALTER TABLE journal ADD COLUMN mood INTEGER CHECK(mood IS NULL OR mood BETWEEN 1 AND 5)',
+    'ALTER TABLE journal ADD COLUMN productivity INTEGER CHECK(productivity IS NULL OR productivity BETWEEN 1 AND 5)',
   ];
 
   static const projectV2 = <String>[
