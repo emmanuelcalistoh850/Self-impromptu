@@ -62,6 +62,9 @@ Unit tests were added for completion-rate calculations and zero-record categorie
 ## Known follow-up work
 
 - Add manual study duration tracking so study time can be measured rather than inferred from scheduled slots.
+- Add book-to-subject relationships and page-level reading records before reporting pages read per subject; the current books table stores only a progress fraction.
+- Add exercise set/repetition/round/intensity fields before reporting strength volume or personal records.
+- Add mood/productivity fields only after the journal data model and entry UI support those inputs.
 - Add programming language and task metadata to coding sessions for richer breakdowns.
 - Add exportable CSV reports and comparison charts.
 - Consider date-range filtering in SQL if local history becomes large.
