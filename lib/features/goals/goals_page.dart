@@ -255,20 +255,97 @@ class _GoalDetailState extends State<_GoalDetail> {
     if(mounted) Navigator.pop(context);
   }
   @override
-  Widget build(BuildContext context)=>Scaffold(
-    appBar:AppBar(title:Text(widget.title),actions:[
-      PopupMenuButton<String>(onSelected:status,itemBuilder:(_)=>[
-        const PopupMenuItem(value:'active',child:Text('Set active')),
-        const PopupMenuItem(value:'completed',child:Text('Complete goal')),
-        const PopupMenuItem(value:'archived',child:Text('Archive goal')),
-      ])]),
-    floatingActionButton:FloatingActionButton(onPressed:add,child:const Icon(Icons.add)),
-    body:FutureBuilder<List<Map<String,Object?>>>(future:items,builder:(context,s){
-      if(s.hasError)return Center(child:TextButton(onPressed:refresh,child:const Text('Retry')));
-      if(!s.hasData)return const Center(child:CircularProgressIndicator());
-      if(s.data!.isEmpty)return const Center(child:Text('Add a milestone.'));
-      return ListView(children:[for(final m in s.data!) CheckboxListTile(
-        title:Text(m['title'] as String),value:m['done']==1,onChanged:(v)=>toggle(m['id'] as int,v??false))]);
-    }),
-  );
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(widget.title),
+        actions: [
+          PopupMenuButton<String>(
+            tooltip: 'Goal status',
+            onSelected: status,
+            itemBuilder: (_) => const [
+              PopupMenuItem(value: 'active', child: Text('Set active')),
+              PopupMenuItem(value: 'completed', child: Text('Complete goal')),
+              PopupMenuItem(value: 'archived', child: Text('Archive goal')),
+            ],
+          ),
+        ],
+      ),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: add,
+        icon: const Icon(Icons.add_rounded),
+        label: const Text('Milestone'),
+      ),
+      body: FutureBuilder<List<Map<String,Object?>>>(
+        future: items,
+        builder: (context, snapshot) {
+          if (snapshot.hasError) {
+            return AppErrorState(
+              message: 'Goal milestones could not be loaded.',
+              onRetry: refresh,
+            );
+          }
+          if (!snapshot.hasData) return const AppLoadingState();
+          final rows = snapshot.data!;
+          final completed = rows.where((m) => m['done'] == 1).length;
+          final progress = rows.isEmpty ? 0.0 : completed / rows.length;
+          return ListView(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 90),
+            children: [
+              AppPageHeader(
+                eyebrow: 'GOAL MILESTONES',
+                title: widget.title,
+                subtitle: 'Mark each meaningful step as you make progress.',
+                icon: Icons.flag_rounded,
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: AppMetricCard(
+                      label: 'Completed',
+                      value: '$completed / ${rows.length}',
+                      icon: Icons.task_alt_rounded,
+                      accent: Theme.of(context).colorScheme.tertiary,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: AppMetricCard(
+                      label: 'Progress',
+                      value: '${(progress * 100).round()}%',
+                      icon: Icons.trending_up_rounded,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              const AppSectionHeader(
+                title: 'Milestone checklist',
+                subtitle: 'Check off each step when complete',
+              ),
+              const SizedBox(height: 8),
+              if (rows.isEmpty)
+                AppEmptyState(
+                  icon: Icons.flag_outlined,
+                  title: 'Define the first milestone',
+                  message: 'Add a small, measurable step that moves this goal forward.',
+                  actionLabel: 'Add milestone',
+                  onAction: () => add(),
+                ),
+              for (final milestone in rows)
+                Card(
+                  child: CheckboxListTile(
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 3),
+                    title: Text(milestone['title'] as String),
+                    value: milestone['done'] == 1,
+                    onChanged: (v) => toggle(milestone['id'] as int, v ?? false),
+                  ),
+                ),
+            ],
+          );
+        },
+      ),
+    );
+  }
 }
