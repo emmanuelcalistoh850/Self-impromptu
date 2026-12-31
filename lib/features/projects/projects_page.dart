@@ -28,7 +28,7 @@ class _ProjectsPageState extends State<ProjectsPage> {
         for(final p in s.data!) Card(child:ListTile(
           title:Text(p['title'] as String),
           subtitle:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-            Text("${p['status']} · ${p['completed']}/${p['total']} tasks"),
+            Text("${p['status']} · ${p['completed']}/${p['total']} tasks · ${p['overdue']} overdue"),
             LinearProgressIndicator(value:(p['total'] as int)==0?0:(p['completed'] as int)/(p['total'] as int)),
           ]),
           onTap:()async{await Navigator.of(context).push(MaterialPageRoute(builder:(_)=>ProjectDetail(project:p)));refresh();},
@@ -40,13 +40,13 @@ class _ProjectsPageState extends State<ProjectsPage> {
 
 void showError(BuildContext context,Object e)=>ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('$e')));
 
-Future<Map<String,String>?> entryDialog(BuildContext context,String title,{bool withNotes=false,bool task=false,String initialNotes=''}) async {
-  String name='',notes=initialNotes,priority='medium';
-  DateTime? due;
+Future<Map<String,String>?> entryDialog(BuildContext context,String title,{bool withNotes=false,bool task=false,String initialNotes='',String initialTitle='',String initialPriority='medium',String? initialDue}) async {
+  String name=initialTitle,notes=initialNotes,priority=initialPriority;
+  DateTime? due=initialDue==null?null:DateTime.tryParse(initialDue);
   final key=GlobalKey<FormState>();
   return showDialog<Map<String,String>>(context:context,builder:(ctx)=>StatefulBuilder(builder:(ctx,set){
     return AlertDialog(title:Text(title),content:SingleChildScrollView(child:Form(key:key,child:Column(mainAxisSize:MainAxisSize.min,children:[
-      TextFormField(decoration:const InputDecoration(labelText:'Title'),onChanged:(v)=>name=v,
+      TextFormField(initialValue:initialTitle,decoration:const InputDecoration(labelText:'Title'),onChanged:(v)=>name=v,
         validator:(v)=>(v??'').trim().isEmpty?'Title required':null),
       if(withNotes)TextFormField(initialValue:initialNotes,decoration:const InputDecoration(labelText:'Notes'),onChanged:(v)=>notes=v),
       if(task)...[
@@ -122,7 +122,13 @@ class _ProjectDetailState extends State<ProjectDetail> {
         if(!s.hasData)return const Center(child:CircularProgressIndicator());
         final rows=s.data!;
         final active=rows.any((r)=>r['end_at']==null);
+        final totalMinutes=rows.fold<int>(0,(sum,r){
+          final start=DateTime.tryParse(r['start_at'] as String? ?? '');
+          final end=DateTime.tryParse(r['end_at'] as String? ?? '') ?? (r['end_at']==null?DateTime.now():null);
+          return start==null||end==null||!end.isAfter(start)?sum:sum+end.difference(start).inMinutes;
+        });
         return ListView(padding:const EdgeInsets.all(12),children:[
+          Card(child:ListTile(leading:const Icon(Icons.timer_outlined),title:Text('Total tracked: ${totalMinutes~/60}h ${totalMinutes%60}m'),subtitle:Text('${rows.length} time entries'))),
           FilledButton.icon(onPressed:()=>run(()=>active?repo.stop(id):repo.start(id)),icon:Icon(active?Icons.stop:Icons.play_arrow),label:Text(active?'Stop timer':'Start timer')),
           for(final r in rows)Card(child:ListTile(title:Text(r['end_at']==null?'Running':'Completed'),subtitle:Text("${r['start_at']} → ${r['end_at']??'now'}"))),
         ]);
@@ -152,8 +158,24 @@ class _TaskDetailState extends State<TaskDetail>{
     final d=await entryDialog(context,'New subtask');
     if(d!=null)await change(()=>repo.addSubtask(id,d['title']!));
   }
+  Future<void> editTask()async{
+    final d=await entryDialog(context,'Edit task',task:true,
+      initialTitle:widget.task['title'] as String,
+      initialPriority:widget.task['priority'] as String? ?? 'medium',
+      initialDue:widget.task['due_at'] as String?);
+    if(d==null)return;
+    try{
+      await repo.updateTask(id,d['title']!,d['priority']!,d['due']);
+      widget.task['title']=d['title'];
+      widget.task['priority']=d['priority'];
+      widget.task['due_at']=d['due'];
+      if(mounted)setState((){});
+    }catch(e){if(mounted)showError(context,e);}
+  }
   @override
-  Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:Text(widget.task['title'] as String)),
+  Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:Text(widget.task['title'] as String),actions:[
+    IconButton(tooltip:'Edit task',onPressed:editTask,icon:const Icon(Icons.edit_outlined)),
+  ]),
     body:FutureBuilder<List<Map<String,Object?>>>(future:rows,builder:(ctx,s){
       if(s.hasError)return Center(child:TextButton(onPressed:reload,child:const Text('Retry')));
       if(!s.hasData)return const Center(child:CircularProgressIndicator());

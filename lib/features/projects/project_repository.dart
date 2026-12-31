@@ -4,7 +4,8 @@ class ProjectRepository {
   Future<List<Map<String,Object?>>> projects() async {
     final db=await AppDatabase.instance.database;
     return db.rawQuery("""SELECT p.*, COUNT(t.id) AS total,
-      COALESCE(SUM(CASE WHEN t.status='done' THEN 1 ELSE 0 END),0) AS completed
+      COALESCE(SUM(CASE WHEN t.status='done' THEN 1 ELSE 0 END),0) AS completed,
+      COALESCE(SUM(CASE WHEN t.due_at IS NOT NULL AND t.due_at < date('now') AND t.status!='done' THEN 1 ELSE 0 END),0) AS overdue
       FROM projects p LEFT JOIN tasks t ON t.project_id=p.id
       GROUP BY p.id ORDER BY p.id DESC""");
   }
@@ -23,6 +24,12 @@ class ProjectRepository {
   Future<void> addTask(int project,String title,String priority,String? due) async {
     if(title.trim().isEmpty || !['low','medium','high'].contains(priority)) throw ArgumentError('Invalid task');
     await (await AppDatabase.instance.database).insert('tasks',{'project_id':project,'title':title.trim(),'priority':priority,'due_at':due});
+  }
+  Future<void> updateTask(int id,String title,String priority,String? due) async {
+    if(title.trim().isEmpty || !['low','medium','high'].contains(priority)) throw ArgumentError('Invalid task');
+    await (await AppDatabase.instance.database).update('tasks',{
+      'title':title.trim(),'priority':priority,'due_at':due,
+    },where:'id=?',whereArgs:[id]);
   }
   Future<void> status(int id,String status) async {
     if(!['open','doing','done'].contains(status)) throw ArgumentError('Invalid status');

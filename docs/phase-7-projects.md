@@ -7,8 +7,9 @@ Projects opens the local project list. Select a project for Board, Time and Note
 - Create projects with notes; change status (active, completed, archived).
 - Task completion progress on project cards.
 - Board grouped into open, doing and done; task priority and optional deadline.
-- Task detail with subtasks and completion checkboxes.
-- Project time logging with one running timer across all projects; timer survives app restart.
+- Task detail with subtasks and completion checkboxes; tasks can now be edited (title, priority and deadline).
+- Project cards show overdue open tasks.
+- Project time logging with one running timer across all projects; timer survives app restart and the Time tab summarizes recorded duration.
 - SQLite schema v2 migration adds priority, notes and subtasks without dropping v1 data.
 
 ## Acceptance checks
@@ -22,4 +23,4 @@ Projects opens the local project list. Select a project for Board, Time and Note
 8. Inspect navy/red theme and scrolling on a small Android display.
 
 ## Remaining
-Task editing, deadline alerts, overdue summaries, time totals and completion reports are not yet implemented. Android compilation and runtime verification remain outstanding. No APK has been built for this phase.
+Deadline notifications and richer task completion reports remain outstanding. Android compilation and runtime verification are still required before phase acceptance.
