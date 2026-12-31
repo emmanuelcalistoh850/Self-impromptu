@@ -49,12 +49,12 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
   Future<void> exportCsv(AnalyticsReport data) async {
     final rows=<List<Object?>>[
       ['record_type','date','metric','value','unit','detail'],
-      ['summary','','study_minutes',data.studyMinutes,'minutes','Completed scheduled study sessions'],
+      ['summary','','study_minutes',data.studyMinutes,'minutes','Recorded actual minutes, with planned-duration fallback'],
       ['summary','','programming_minutes',data.codingMinutes,'minutes','Stopped project timers'],
       ['summary','','workout_minutes',data.workoutMinutes,'minutes','Logged workout duration'],
       ['summary','','average_sleep_minutes',data.averageSleepMinutes,'minutes','Average per valid recorded sleep entry'],
       ['summary','','habit_completion_rate',data.habitCompletionRate,'ratio','Saved check-ins only'],
-      ['summary','','average_mood',data.averageMood,'out_of_5','Rated journal entries in selected period'],
+      ['summary','','average_mood',data.averageMood,'out_of_5','Entries with at least one rating in selected period'],
       ['summary','','average_productivity',data.averageProductivity,'out_of_5','Rated journal entries in selected period'],
       ['summary','','rated_journal_entries',data.ratedJournalEntries,'entries','Maximum count with either rating recorded'],
       ['summary','','goal_completion_rate',data.goalCompletionRate,'ratio','All-time'],
@@ -151,7 +151,7 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
               children: [
                 _MetricCard(title: 'Study time',
                   value: duration(data.studyMinutes),
-                  subtitle: 'Scheduled time marked complete',
+                  subtitle: 'Actual minutes where recorded; planned duration otherwise',
                   icon: Icons.school_outlined),
                 _MetricCard(title: 'Programming',
                   value: duration(data.codingMinutes),
@@ -260,7 +260,7 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
             ])),
             const SizedBox(height: 12),
             Text(
-              'Metric notes: habit percentage uses saved check-ins only; days without a check-in are not treated as failures. Sleep average uses valid recorded sleep entries ending within the selected period. Goals, milestones, books and project totals are all-time figures. Study time is the scheduled duration of sessions marked complete, not stopwatch-measured study time. Coding time includes stopped timers only; a currently running timer is excluded.',
+              'Metric notes: habit percentage uses saved check-ins only; days without a check-in are not treated as failures. Sleep average uses valid recorded sleep entries ending within the selected period. Goals, milestones, books and project totals are all-time figures. Study time uses the actual minutes recorded at completion; older sessions without an actual duration fall back to the scheduled duration. Coding time includes stopped timers only; a currently running timer is excluded.',
               style: Theme.of(context).textTheme.bodySmall,
             ),
             const SizedBox(height: 24),
@@ -435,7 +435,7 @@ class _ActivityChart extends StatelessWidget {
         Text('Daily activity',
           style: Theme.of(context).textTheme.titleMedium),
         const SizedBox(height: 4),
-        Text('Recorded minutes by activity · study uses scheduled session length',
+        Text('Recorded minutes by activity · study uses actual minutes where recorded',
           style: Theme.of(context).textTheme.bodySmall),
         const SizedBox(height: 14),
         LayoutBuilder(builder: (context, constraints) {
