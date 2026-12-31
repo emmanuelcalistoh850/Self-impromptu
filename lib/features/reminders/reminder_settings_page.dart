@@ -37,8 +37,8 @@ class _ReminderSettingsPageState extends State<ReminderSettingsPage> {
         deadlineEnabled=values[1]=='true';
         habitEnabled=values[2]=='true';
         habitTime=TimeOfDay(
-          hour:(int.tryParse(values[3]??'19')??19).clamp(0,23),
-          minute:(int.tryParse(values[4]??'0')??0).clamp(0,59),
+          hour:(int.tryParse(values[3]??'19')??19).clamp(0,23).toInt(),
+          minute:(int.tryParse(values[4]??'0')??0).clamp(0,59).toInt(),
         );
         permission=granted;
         loading=false;
