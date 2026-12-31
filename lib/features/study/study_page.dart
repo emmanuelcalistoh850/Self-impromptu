@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../core/database/app_database.dart';
+import '../../core/notifications/notification_service.dart';
 
 class StudyPage extends StatefulWidget {
   const StudyPage({super.key});
@@ -17,6 +18,11 @@ class _StudyPageState extends State<StudyPage> {
     (await AppDatabase.instance.database).query('study_sessions',orderBy:'starts_at ASC');
 
   void refresh(){if(mounted)setState(()=>sessions=load());}
+
+  Future<void> syncRemindersSafely() async {
+    try{await NotificationService.instance.syncStudyReminders();}
+    catch(e){debugPrint('Study reminders could not be refreshed: $e');}
+  }
 
   void error(Object e){
     if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Study action failed: $e')));
@@ -93,6 +99,7 @@ class _StudyPageState extends State<StudyPage> {
         await db.update('study_sessions',values,where:'id=?',whereArgs:[existing['id']]);
       }
       refresh();
+      await syncRemindersSafely();
     }catch(e){error(e);}
   }
 
@@ -119,6 +126,7 @@ class _StudyPageState extends State<StudyPage> {
           'completed_at':DateTime.now().toUtc().toIso8601String(),
         },where:'id=?',whereArgs:[session['id']]);
         refresh();
+        await syncRemindersSafely();
       }catch(e){error(e);}
     }
     actual.dispose();
@@ -130,6 +138,7 @@ class _StudyPageState extends State<StudyPage> {
         'status':'planned','completed_at':null,
       },where:'id=?',whereArgs:[id]);
       refresh();
+      await syncRemindersSafely();
     }catch(e){error(e);}
   }
 
@@ -143,8 +152,11 @@ class _StudyPageState extends State<StudyPage> {
       ],
     ));
     if(ok!=true)return;
-    try{await (await AppDatabase.instance.database).delete('study_sessions',where:'id=?',whereArgs:[id]);refresh();}
-    catch(e){error(e);}
+    try{
+      await (await AppDatabase.instance.database).delete('study_sessions',where:'id=?',whereArgs:[id]);
+      refresh();
+      await syncRemindersSafely();
+    }catch(e){error(e);}
   }
 
   @override
