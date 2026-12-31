@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../features/study/study_page.dart';
+import '../features/library/library_page.dart';
 import '../core/database/dashboard_repository.dart';
 
 class AppShell extends StatefulWidget {
@@ -19,7 +21,7 @@ class _AppShellState extends State<AppShell> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: Text(selected == 0 ? 'Self Impromptu' : labels[selected])),
-    body: selected == 0 ? const _Home() : Center(
+    body: selected == 0 ? const _Home() : selected == 1 ? const StudyPage() : selected == 4 ? const LibraryPage() : Center(
       child: Text('${labels[selected]} module — coming in a later phase'),
     ),
     bottomNavigationBar: NavigationBar(
