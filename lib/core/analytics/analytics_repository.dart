@@ -219,8 +219,8 @@ class AnalyticsRepository {
     final journalRows = await db.query(
       'journal',
       columns: ['id'],
-      where: 'date >= ?',
-      whereArgs: [firstKey],
+      where: 'date BETWEEN ? AND ?',
+      whereArgs: [firstKey, _dateKey(today)],
     );
 
     final habitRate =
