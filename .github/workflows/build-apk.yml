@@ -46,6 +46,22 @@ jobs:
           PY
       - name: Resolve dependencies
         run: flutter pub get
+      - name: Align Android plugin compile SDK
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          root = Path.home() / '.pub-cache' / 'hosted'
+          files = list(root.glob('*/file_picker-*/android/build.gradle*'))
+          if not files:
+              raise SystemExit('file_picker Android Gradle file not found')
+          for p in files:
+              s = p.read_text()
+              s, n = re.subn(r'(compileSdk(?:Version)?\s*(?:=\s*)?)\d+', r'\g<1>36', s)
+              if not n:
+                  raise SystemExit(f'Could not locate compileSdk in {p}')
+              p.write_text(s)
+          PY
       - name: Analyze
         run: flutter analyze --no-fatal-infos
       - name: Test
