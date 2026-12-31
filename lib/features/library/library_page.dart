@@ -194,7 +194,7 @@ class _LibraryPageState extends State<LibraryPage> {
           children: [
             const AppPageHeader(
               eyebrow: 'READ & LEARN',
-              title: 'Reading library',
+              title: 'Your reading shelf',
               subtitle: 'Keep your books organised and continue where you left off.',
               icon: Icons.local_library_rounded,
             ),
