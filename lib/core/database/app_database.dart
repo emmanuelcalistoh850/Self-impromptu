@@ -13,17 +13,31 @@ class AppDatabase {
 
   Future<Database> _open() async {
     final path = p.join(await getDatabasesPath(), 'self_impromptu.db');
-    return openDatabase(path, version: 2,
+    return openDatabase(path, version: 3,
       onConfigure: (db) async { await db.execute('PRAGMA foreign_keys = ON'); },
       onUpgrade: (db, oldVersion, newVersion) async {
         if (oldVersion < 2) { for (final sql in projectV2) { await db.execute(sql); } }
+        if (oldVersion < 3) { for (final sql in goalsV3) { await db.execute(sql); } }
       },
       onCreate: (db, version) async {
         for (final sql in schema) { await db.execute(sql); }
         for (final sql in projectV2) { await db.execute(sql); }
+        for (final sql in goalsV3) { await db.execute(sql); }
       },
     );
   }
+
+  static const goalsV3 = <String>[
+    "ALTER TABLE goals ADD COLUMN category TEXT NOT NULL DEFAULT 'Personal'",
+    "ALTER TABLE goals ADD COLUMN priority TEXT NOT NULL DEFAULT 'medium'",
+    "ALTER TABLE goals ADD COLUMN period TEXT NOT NULL DEFAULT 'monthly'",
+    "ALTER TABLE goals ADD COLUMN notes TEXT NOT NULL DEFAULT ''",
+    "CREATE TABLE milestones (id INTEGER PRIMARY KEY AUTOINCREMENT, goal_id INTEGER NOT NULL REFERENCES goals(id) ON DELETE CASCADE, title TEXT NOT NULL, done INTEGER NOT NULL DEFAULT 0 CHECK(done IN (0,1)))",
+    "CREATE INDEX idx_milestones_goal ON milestones(goal_id)",
+    "ALTER TABLE journal ADD COLUMN achievements TEXT NOT NULL DEFAULT ''",
+    "ALTER TABLE journal ADD COLUMN lessons TEXT NOT NULL DEFAULT ''",
+    "ALTER TABLE journal ADD COLUMN tomorrow TEXT NOT NULL DEFAULT ''",
+  ];
 
   static const projectV2 = <String>[
     "ALTER TABLE tasks ADD COLUMN priority TEXT NOT NULL DEFAULT 'medium'",
