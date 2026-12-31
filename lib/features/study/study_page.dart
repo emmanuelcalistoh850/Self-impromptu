@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/widgets/app_widgets.dart';
+import 'reading_timetable.dart';
 import '../../core/database/app_database.dart';
 import '../../core/notifications/notification_service.dart';
 
@@ -220,6 +221,8 @@ class _StudyPageState extends State<StudyPage> {
                 ),
               ),
             ],
+            const SizedBox(height: 18),
+            const ReadingTimetable(),
             const SizedBox(height: 18),
             AppSectionHeader(
               title: 'Study sessions',
