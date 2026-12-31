@@ -3,6 +3,17 @@ import 'package:sqflite/sqflite.dart';
 import '../../core/database/app_database.dart';
 import '../fitness/fitness_page.dart' show dayKey;
 
+int calculateCurrentHabitStreak(Set<String> completedDays,DateTime today) {
+  var cursor=DateTime(today.year,today.month,today.day);
+  if(!completedDays.contains(dayKey(cursor)))cursor=cursor.subtract(const Duration(days:1));
+  var streak=0;
+  while(streak<366&&completedDays.contains(dayKey(cursor))){
+    streak++;
+    cursor=cursor.subtract(const Duration(days:1));
+  }
+  return streak;
+}
+
 class HabitsPage extends StatefulWidget {
   const HabitsPage({super.key});
   @override
@@ -39,13 +50,7 @@ class _HabitsPageState extends State<HabitsPage> {
     return definitions.map((habit){
       final id=(habit['id'] as num).toInt();
       final completed=completedByHabit[id]??<String>{};
-      var cursor=DateTime(today.year,today.month,today.day);
-      if(!completed.contains(todayKey))cursor=cursor.subtract(const Duration(days:1));
-      var streak=0;
-      while(streak<366&&completed.contains(dayKey(cursor))){
-        streak++;
-        cursor=cursor.subtract(const Duration(days:1));
-      }
+      final streak=calculateCurrentHabitStreak(completed,today);
       final weekCount=completed.where((d)=>d.compareTo(weekStart)>=0).length;
       final monthCount=completed.where((d)=>d.compareTo(monthStart)>=0).length;
       return <String,Object?>{
