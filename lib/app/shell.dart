@@ -240,7 +240,7 @@ class _HomeState extends State<_Home> {
                   physics: const NeverScrollableScrollPhysics(),
                   crossAxisSpacing: 10,
                   mainAxisSpacing: 10,
-                  childAspectRatio: 1.72,
+                  childAspectRatio: 1.52,
                   children: [
                     _StatCard(label: 'Study sessions', value: values['study'], icon: Icons.menu_book_rounded, tint: const Color(0xFFEAF0FB)),
                     _StatCard(label: 'Active projects', value: values['projects'], icon: Icons.work_outline_rounded, tint: const Color(0xFFFFECEE)),
@@ -257,7 +257,7 @@ class _HomeState extends State<_Home> {
                 physics: const NeverScrollableScrollPhysics(),
                 crossAxisSpacing: 10,
                 mainAxisSpacing: 10,
-                childAspectRatio: 2.35,
+                childAspectRatio: 2.05,
                 children: [
                   _QuickAction(icon: Icons.menu_book_rounded, label: 'Study planner', onTap: () => widget.onNavigate(1)),
                   _QuickAction(icon: Icons.work_outline_rounded, label: 'Projects', onTap: () => widget.onNavigate(2)),
