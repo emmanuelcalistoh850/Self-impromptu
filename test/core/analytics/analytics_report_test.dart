@@ -33,6 +33,9 @@ AnalyticsReport report({
   totalTasks: totalTasks,
   completedTasks: completedTasks,
   journalEntries: 0,
+  studyMinutesBySubject: const {},
+  codingMinutesByProject: const {},
+  workoutMinutesByActivity: const {},
 );
 
 void main() {
