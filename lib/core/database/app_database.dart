@@ -13,13 +13,24 @@ class AppDatabase {
 
   Future<Database> _open() async {
     final path = p.join(await getDatabasesPath(), 'self_impromptu.db');
-    return openDatabase(path, version: 1,
+    return openDatabase(path, version: 2,
       onConfigure: (db) async { await db.execute('PRAGMA foreign_keys = ON'); },
+      onUpgrade: (db, oldVersion, newVersion) async {
+        if (oldVersion < 2) { for (final sql in projectV2) { await db.execute(sql); } }
+      },
       onCreate: (db, version) async {
         for (final sql in schema) { await db.execute(sql); }
+        for (final sql in projectV2) { await db.execute(sql); }
       },
     );
   }
+
+  static const projectV2 = <String>[
+    "ALTER TABLE tasks ADD COLUMN priority TEXT NOT NULL DEFAULT 'medium'",
+    "ALTER TABLE projects ADD COLUMN notes TEXT NOT NULL DEFAULT ''",
+    "CREATE TABLE subtasks (id INTEGER PRIMARY KEY AUTOINCREMENT, task_id INTEGER NOT NULL REFERENCES tasks(id) ON DELETE CASCADE, title TEXT NOT NULL, done INTEGER NOT NULL DEFAULT 0)",
+    "CREATE INDEX idx_subtasks_task ON subtasks(task_id)",
+  ];
 
   static const schema = <String>[
     'CREATE TABLE study_sessions (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, subject TEXT NOT NULL DEFAULT "", starts_at TEXT NOT NULL, ends_at TEXT NOT NULL, status TEXT NOT NULL DEFAULT "planned")',
