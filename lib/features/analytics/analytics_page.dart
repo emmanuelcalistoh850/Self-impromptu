@@ -42,10 +42,11 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
   }
 
   Future<void> chooseCustomRange() async {
-    final today=DateTime.now();
+    final now=DateTime.now();
+    final today=DateTime(now.year,now.month,now.day);
     final initial=DateTimeRange(
       start:customStart??today.subtract(const Duration(days:6)),
-      end:customEnd??DateTime(today.year,today.month,today.day),
+      end:customEnd??today,
     );
     final range=await showDateRangePicker(
       context:context,
@@ -202,8 +203,10 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
             const SizedBox(height: 8),
             _ActivityChart(days: data.daily),
             const SizedBox(height: 8),
-            Text('Activity totals · last $periodDays days',
-              style: Theme.of(context).textTheme.titleMedium),
+            Text(customStart==null
+              ?'Activity totals · last $periodDays days'
+              :'Activity totals · selected date range',
+              style:Theme.of(context).textTheme.titleMedium),
             const SizedBox(height: 8),
             GridView.count(
               crossAxisCount: 2,
