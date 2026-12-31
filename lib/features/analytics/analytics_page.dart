@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'package:cross_file/cross_file.dart';
 import 'package:flutter/material.dart';
 import 'package:share_plus/share_plus.dart';
 import '../../core/analytics/analytics_repository.dart';
@@ -14,6 +13,8 @@ class AnalyticsPage extends StatefulWidget {
 class _AnalyticsPageState extends State<AnalyticsPage> {
   final repository = AnalyticsRepository();
   int periodDays = 7;
+  DateTime? customStart;
+  DateTime? customEnd;
   late Future<AnalyticsReport> report;
 
   @override
@@ -23,14 +24,51 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
   }
 
   void reload() {
-    setState(() => report = repository.load(days: periodDays));
+    setState(() {
+      report=customStart!=null&&customEnd!=null
+        ?repository.load(startDate:customStart,endDate:customEnd)
+        :repository.load(days:periodDays);
+    });
   }
 
   void changePeriod(int value) {
-    if (value == periodDays) return;
+    if (value == periodDays && customStart==null) return;
     setState(() {
       periodDays = value;
+      customStart=null;
+      customEnd=null;
       report = repository.load(days: value);
+    });
+  }
+
+  Future<void> chooseCustomRange() async {
+    final now=DateTime.now();
+    final today=DateTime(now.year,now.month,now.day);
+    final initial=DateTimeRange(
+      start:customStart??today.subtract(const Duration(days:6)),
+      end:customEnd??today,
+    );
+    final range=await showDateRangePicker(
+      context:context,
+      firstDate:DateTime(2000),
+      lastDate:DateTime(today.year,today.month,today.day),
+      initialDateRange:initial,
+      helpText:'Choose analytics date range',
+    );
+    if(range==null)return;
+    final count=DateTime(range.end.year,range.end.month,range.end.day)
+      .difference(DateTime(range.start.year,range.start.month,range.start.day)).inDays+1;
+    if(count>366){
+      if(mounted)ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content:Text('Choose a range of 366 days or less.')),
+      );
+      return;
+    }
+    setState(() {
+      customStart=DateTime(range.start.year,range.start.month,range.start.day);
+      customEnd=DateTime(range.end.year,range.end.month,range.end.day);
+      periodDays=count;
+      report=repository.load(startDate:customStart,endDate:customEnd);
     });
   }
 
@@ -49,6 +87,8 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
   Future<void> exportCsv(AnalyticsReport data) async {
     final rows=<List<Object?>>[
       ['record_type','date','metric','value','unit','detail'],
+      ['summary','','period_start',data.daily.first.date.toIso8601String().substring(0,10),'date','Inclusive'],
+      ['summary','','period_end',data.daily.last.date.toIso8601String().substring(0,10),'date','Inclusive'],
       ['summary','','study_minutes',data.studyMinutes,'minutes','Recorded actual minutes, with planned-duration fallback'],
       ['summary','','programming_minutes',data.codingMinutes,'minutes','Stopped project timers'],
       ['summary','','workout_minutes',data.workoutMinutes,'minutes','Logged workout duration'],
@@ -56,7 +96,21 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
       ['summary','','habit_completion_rate',data.habitCompletionRate,'ratio','Saved check-ins only'],
       ['summary','','average_mood',data.averageMood,'out_of_5','Entries with at least one rating in selected period'],
       ['summary','','average_productivity',data.averageProductivity,'out_of_5','Rated journal entries in selected period'],
-      ['summary','','rated_journal_entries',data.ratedJournalEntries,'entries','Maximum count with either rating recorded'],
+      ['summary','','rated_journal_entries',data.ratedJournalEntries,'entries','Entries with at least one rating'],
+      ['summary','','pages_read',data.pagesRead,'pages','All-time current reading positions for books with page counts'],
+      ['summary','','pages_tracked',data.totalPagesTracked,'pages','All-time total pages across books with page counts'],
+      ['summary','','workout_sets',data.workoutSets,'sets','Logged sets in selected period'],
+      ['summary','','workout_reps',data.workoutReps,'reps','Recorded repetitions multiplied by sets when available'],
+      ['summary','','workout_rounds',data.workoutRounds,'rounds','Logged rounds in selected period'],
+      ['summary','','average_workout_intensity',data.averageWorkoutIntensity,'out_of_10','Rated workouts in selected period'],
+      for(final entry in data.codingMinutesByProject.entries)
+        ['coding_project','','minutes',entry.value,'minutes',entry.key],
+      for(final entry in data.codingMinutesByTask.entries)
+        ['coding_task','','minutes',entry.value,'minutes',entry.key],
+      for(final entry in data.codingMinutesByLanguage.entries)
+        ['coding_language','','minutes',entry.value,'minutes',entry.key],
+      for(final entry in data.pagesReadBySubject.entries)
+        ['reading_subject','','pages_read',entry.value,'pages',entry.key],
       ['summary','','goal_completion_rate',data.goalCompletionRate,'ratio','All-time'],
       ['summary','','milestone_completion_rate',data.milestoneCompletionRate,'ratio','All-time'],
       ['summary','','task_completion_rate',data.taskCompletionRate,'ratio','All-time'],
@@ -129,17 +183,36 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
               label:const Text('Export CSV report'),
             )),
             const SizedBox(height: 16),
-            Wrap(spacing: 8, children: [
-              ChoiceChip(label: const Text('7 days'), selected: periodDays == 7,
+            Wrap(spacing: 8,runSpacing:6,children: [
+              ChoiceChip(label: const Text('7 days'), selected: customStart==null&&periodDays == 7,
                 onSelected: (_) => changePeriod(7)),
-              ChoiceChip(label: const Text('30 days'), selected: periodDays == 30,
+              ChoiceChip(label: const Text('30 days'), selected: customStart==null&&periodDays == 30,
                 onSelected: (_) => changePeriod(30)),
+              ChoiceChip(label: const Text('90 days'), selected: customStart==null&&periodDays == 90,
+                onSelected: (_) => changePeriod(90)),
+              ChoiceChip(label: const Text('1 year'), selected: customStart==null&&periodDays == 365,
+                onSelected: (_) => changePeriod(365)),
+              ActionChip(
+                avatar:const Icon(Icons.date_range_outlined,size:18),
+                label:Text(customStart==null?'Custom range':'Change range'),
+                onPressed:chooseCustomRange,
+              ),
             ]),
+            if(customStart!=null&&customEnd!=null)
+              Padding(
+                padding:const EdgeInsets.only(top:8),
+                child:Text(
+                  '${customStart!.toIso8601String().substring(0,10)} to ${customEnd!.toIso8601String().substring(0,10)}',
+                  style:Theme.of(context).textTheme.bodySmall,
+                ),
+              ),
             const SizedBox(height: 8),
             _ActivityChart(days: data.daily),
             const SizedBox(height: 8),
-            Text('Activity totals · last $periodDays days',
-              style: Theme.of(context).textTheme.titleMedium),
+            Text(customStart==null
+              ?'Activity totals · last $periodDays days'
+              :'Activity totals · selected date range',
+              style:Theme.of(context).textTheme.titleMedium),
             const SizedBox(height: 8),
             GridView.count(
               crossAxisCount: 2,
@@ -177,10 +250,52 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
               values: data.codingMinutesByProject,
               color: Theme.of(context).colorScheme.secondary,
               formatDuration: duration),
+            _BreakdownCard(title:'Programming time by task',
+              values:data.codingMinutesByTask,
+              color:Theme.of(context).colorScheme.secondary,
+              formatDuration:duration),
+            _BreakdownCard(title:'Programming time by language',
+              values:data.codingMinutesByLanguage,
+              color:Theme.of(context).colorScheme.secondary,
+              formatDuration:duration),
             _BreakdownCard(title: 'Exercise time by activity',
               values: data.workoutMinutesByActivity,
               color: Theme.of(context).colorScheme.tertiary,
               formatDuration: duration),
+            const SizedBox(height: 8),
+            Card(child:Padding(
+              padding:const EdgeInsets.all(14),
+              child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+                Text('Training volume',style:Theme.of(context).textTheme.titleMedium),
+                const SizedBox(height:8),
+                Row(children:[
+                  Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+                    const Text('Sets'),
+                    Text('${data.workoutSets}',style:Theme.of(context).textTheme.headlineSmall),
+                  ])),
+                  Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+                    const Text('Repetitions'),
+                    Text('${data.workoutReps}',style:Theme.of(context).textTheme.headlineSmall),
+                  ])),
+                  Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+                    const Text('Rounds'),
+                    Text('${data.workoutRounds}',style:Theme.of(context).textTheme.headlineSmall),
+                  ])),
+                ]),
+                Text(data.ratedWorkoutEntries==0?'No intensity ratings in this period.':'Average intensity: ${data.averageWorkoutIntensity.toStringAsFixed(1)} / 10 · ${data.ratedWorkoutEntries} rated sessions'),
+              ]),
+            )),
+            _BreakdownCard(
+              title:'Pages read by subject · all-time',
+              values:data.pagesReadBySubject,
+              color:Theme.of(context).colorScheme.primary,
+              formatDuration:(pages)=>'$pages pages',
+            ),
+            Card(child:ListTile(
+              leading:const Icon(Icons.menu_book_outlined),
+              title:Text('${data.pagesRead} / ${data.totalPagesTracked} pages tracked'),
+              subtitle:const Text('Sum of current page positions for books with page counts.'),
+            )),
             const SizedBox(height: 12),
             Card(child:Padding(
               padding:const EdgeInsets.all(14),

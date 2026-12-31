@@ -14,6 +14,8 @@ int calculateCurrentHabitStreak(Set<String> completedDays,DateTime today) {
   return streak;
 }
 
+int habitMonthlyTarget(int daysPerWeek)=>((daysPerWeek.clamp(1,7))*30/7).round();
+
 class HabitsPage extends StatefulWidget {
   const HabitsPage({super.key});
   @override
@@ -66,42 +68,50 @@ class _HabitsPageState extends State<HabitsPage> {
   void refresh(){if(mounted)setState(()=>habits=load());}
   void error(Object e){if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Could not save: $e')));}
 
-  Future<void> add() async {
-    final title=TextEditingController();
+  Future<void> editHabit([Map<String,Object?>? existing]) async {
+    final title=TextEditingController(text:existing?['title'] as String? ?? '');
+    int target=(existing?['target_days_per_week'] as num?)?.toInt()??7;
     final key=GlobalKey<FormState>();
-    final ok=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(
-      title:const Text('New daily habit'),
-      content:Form(key:key,child:TextFormField(controller:title,autofocus:true,
-        decoration:const InputDecoration(labelText:'Habit name'),
-        validator:(v)=>(v??'').trim().isEmpty?'Enter a name':null)),
+    final result=await showDialog<bool>(context:context,builder:(ctx)=>StatefulBuilder(builder:(ctx,set)=>AlertDialog(
+      title:Text(existing==null?'New daily habit':'Edit habit'),
+      content:Form(key:key,child:Column(mainAxisSize:MainAxisSize.min,children:[
+        TextFormField(
+          controller:title,
+          autofocus:existing==null,
+          decoration:const InputDecoration(labelText:'Habit name'),
+          validator:(v)=>(v??'').trim().isEmpty?'Enter a name':null,
+        ),
+        DropdownButtonFormField<int>(
+          initialValue:target,
+          decoration:const InputDecoration(labelText:'Weekly target'),
+          items:[for(var n=1;n<=7;n++)DropdownMenuItem(value:n,child:Text('$n days per week'))],
+          onChanged:(v){if(v!=null)set(()=>target=v);},
+        ),
+      ])),
       actions:[
         TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Cancel')),
         FilledButton(onPressed:(){if(key.currentState!.validate())Navigator.pop(ctx,true);},child:const Text('Save')),
       ],
-    ));
-    if(ok==true){
-      try{await (await AppDatabase.instance.database).insert('habits',{'title':title.text.trim(),'frequency':'daily'});refresh();}
-      catch(e){error(e);}
-    }
-    title.dispose();
-  }
-
-  Future<void> edit(int id,String initial) async {
-    final title=TextEditingController(text:initial);
-    final key=GlobalKey<FormState>();
-    final ok=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(
-      title:const Text('Edit habit'),
-      content:Form(key:key,child:TextFormField(controller:title,
-        decoration:const InputDecoration(labelText:'Habit name'),
-        validator:(v)=>(v??'').trim().isEmpty?'Enter a name':null)),
-      actions:[
-        TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Cancel')),
-        FilledButton(onPressed:(){if(key.currentState!.validate())Navigator.pop(ctx,true);},child:const Text('Save')),
-      ],
-    ));
-    if(ok==true){
-      try{await (await AppDatabase.instance.database).update('habits',{'title':title.text.trim()},where:'id=?',whereArgs:[id]);refresh();}
-      catch(e){error(e);}
+    )));
+    if(result==true){
+      try{
+        final db=await AppDatabase.instance.database;
+        if(existing==null){
+          await db.insert('habits',{
+            'title':title.text.trim(),
+            'frequency':'daily',
+            'target_days_per_week':target,
+            'archived':0,
+          });
+        }else{
+          // UPDATE preserves the existing habit_logs rows and streak history.
+          await db.update('habits',{
+            'title':title.text.trim(),
+            'target_days_per_week':target,
+          },where:'id=?',whereArgs:[existing['id']]);
+        }
+        refresh();
+      }catch(e){error(e);}
     }
     title.dispose();
   }
@@ -131,7 +141,7 @@ class _HabitsPageState extends State<HabitsPage> {
   @override
   Widget build(BuildContext context)=>Column(children:[
     Padding(padding:const EdgeInsets.all(12),child:FilledButton.icon(
-      onPressed:add,icon:const Icon(Icons.add),label:const Text('Add daily habit'))),
+      onPressed:()=>editHabit(),icon:const Icon(Icons.add),label:const Text('Add daily habit'))),
     Expanded(child:FutureBuilder<List<Map<String,Object?>>>(future:habits,builder:(ctx,s){
       if(s.hasError)return Center(child:TextButton(onPressed:refresh,child:const Text('Could not load habits — retry')));
       if(!s.hasData)return const Center(child:CircularProgressIndicator());
@@ -150,15 +160,16 @@ class _HabitsPageState extends State<HabitsPage> {
           child:Column(children:[
             CheckboxListTile(
               title:Text(r['title'] as String),
+              subtitle:Text('Target: ${r['target_days_per_week']} days/week'),
               value:r['done']==1,
               onChanged:(v)=>toggle(r['id'] as int,v??false),
               secondary:PopupMenuButton<String>(
                 onSelected:(v){
-                  if(v=='edit')edit(r['id'] as int,r['title'] as String);
+                  if(v=='edit')editHabit(r);
                   if(v=='archive')archive(r['id'] as int);
                 },
                 itemBuilder:(_)=>const [
-                  PopupMenuItem(value:'edit',child:Text('Edit habit')),
+                  PopupMenuItem(value:'edit',child:Text('Edit habit / target')),
                   PopupMenuItem(value:'archive',child:Text('Archive')),
                 ],
               ),
@@ -170,8 +181,10 @@ class _HabitsPageState extends State<HabitsPage> {
                 const SizedBox(width:4),
                 Text('${r['streak']} day streak'),
                 const Spacer(),
-                Text('7d: ${r['week_done']}/7  ·  30d: ${r['month_done']}/30',
-                  style:Theme.of(context).textTheme.bodySmall),
+                Text(
+                  '7d: ${r['week_done']}/${r['target_days_per_week']} · 30d: ${r['month_done']}/${habitMonthlyTarget((r['target_days_per_week'] as num).toInt())}',
+                  style:Theme.of(context).textTheme.bodySmall,
+                ),
               ]),
             ),
           ]),

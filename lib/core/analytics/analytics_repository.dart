@@ -6,6 +6,13 @@ String _dateKey(DateTime value) =>
 int calculateStudyDurationMinutes(int scheduledMinutes, int? actualMinutes) =>
     actualMinutes ?? scheduledMinutes;
 
+int inclusiveAnalyticsDays(DateTime start,DateTime end) {
+  final first=DateTime(start.year,start.month,start.day);
+  final last=DateTime(end.year,end.month,end.day);
+  if(last.isBefore(first))throw ArgumentError('Start date must not be after end date.');
+  return last.difference(first).inDays+1;
+}
+
 DateTime? _parseDate(Object? value) {
   if (value is! String || value.isEmpty) return null;
   return DateTime.tryParse(value)?.toLocal();
@@ -48,8 +55,18 @@ class AnalyticsReport {
   final double averageMood;
   final double averageProductivity;
   final int ratedJournalEntries;
+  final int pagesRead;
+  final int totalPagesTracked;
+  final Map<String,int> pagesReadBySubject;
+  final int workoutSets;
+  final int workoutReps;
+  final int workoutRounds;
+  final double averageWorkoutIntensity;
+  final int ratedWorkoutEntries;
   final Map<String, int> studyMinutesBySubject;
   final Map<String, int> codingMinutesByProject;
+  final Map<String,int> codingMinutesByTask;
+  final Map<String,int> codingMinutesByLanguage;
   final Map<String, int> workoutMinutesByActivity;
 
   const AnalyticsReport({
@@ -77,8 +94,18 @@ class AnalyticsReport {
     required this.averageMood,
     required this.averageProductivity,
     required this.ratedJournalEntries,
+    required this.pagesRead,
+    required this.totalPagesTracked,
+    required this.pagesReadBySubject,
+    required this.workoutSets,
+    required this.workoutReps,
+    required this.workoutRounds,
+    required this.averageWorkoutIntensity,
+    required this.ratedWorkoutEntries,
     required this.studyMinutesBySubject,
     required this.codingMinutesByProject,
+    required this.codingMinutesByTask,
+    required this.codingMinutesByLanguage,
     required this.workoutMinutesByActivity,
   });
 
@@ -93,18 +120,35 @@ class AnalyticsReport {
 }
 
 class AnalyticsRepository {
-  Future<AnalyticsReport> load({int days = 7}) async {
-    if (days < 7 || days > 365) {
-      throw ArgumentError.value(days, 'days', 'Must be between 7 and 365');
+  Future<AnalyticsReport> load({
+    int days = 7,
+    DateTime? startDate,
+    DateTime? endDate,
+  }) async {
+    final now=DateTime.now();
+    final today=DateTime(now.year,now.month,now.day);
+    final hasCustomRange=startDate!=null||endDate!=null;
+    if(!hasCustomRange&&(days<7||days>365)){
+      throw ArgumentError.value(days,'days','Must be between 7 and 365');
     }
 
+    final firstDay=hasCustomRange
+      ? DateTime((startDate??today.subtract(Duration(days:days-1))).year,
+          (startDate??today.subtract(Duration(days:days-1))).month,
+          (startDate??today.subtract(Duration(days:days-1))).day)
+      : today.subtract(Duration(days:days-1));
+    final lastDay=hasCustomRange
+      ? DateTime((endDate??today).year,(endDate??today).month,(endDate??today).day)
+      : today;
+    final periodDays=inclusiveAnalyticsDays(firstDay,lastDay);
+    if(lastDay.isAfter(today))throw ArgumentError('End date must not be in the future.');
+    if(periodDays<1||periodDays>366)throw ArgumentError('Selected range must contain 1–366 days.');
+
     final db = await AppDatabase.instance.database;
-    final today = DateTime.now();
-    final firstDay = DateTime(today.year, today.month, today.day)
-        .subtract(Duration(days: days - 1));
     final firstKey = _dateKey(firstDay);
+    final lastKey = _dateKey(lastDay);
     final daily = <String, DailyAnalytics>{};
-    for (var i = 0; i < days; i++) {
+    for (var i = 0; i < periodDays; i++) {
       final date = firstDay.add(Duration(days: i));
       daily[_dateKey(date)] = DailyAnalytics(date);
     }
@@ -136,13 +180,17 @@ class AnalyticsRepository {
     }
 
     final workRows = await db.rawQuery(
-      'SELECT w.start_at, w.end_at, p.title AS project_title '
-      'FROM work_logs w LEFT JOIN projects p ON p.id = w.project_id '
+      'SELECT w.start_at,w.end_at,w.language,p.title AS project_title,t.title AS task_title '
+      'FROM work_logs w '
+      'LEFT JOIN projects p ON p.id=w.project_id '
+      'LEFT JOIN tasks t ON t.id=w.task_id '
       'WHERE w.end_at IS NOT NULL',
     );
     var codingMinutes = 0;
-    final codingMinutesByProject = <String, int>{};
-    for (final row in workRows) {
+    final codingMinutesByProject=<String,int>{};
+    final codingMinutesByTask=<String,int>{};
+    final codingMinutesByLanguage=<String,int>{};
+    for(final row in workRows){
       final start = _parseDate(row['start_at']);
       final end = _parseDate(row['end_at']);
       if (start == null || end == null || !end.isAfter(start)) continue;
@@ -153,26 +201,45 @@ class AnalyticsRepository {
         daily[key]!.codingMinutes += minutes;
         final project = (row['project_title'] as String?)?.trim();
         final category = project == null || project.isEmpty ? 'Unknown project' : project;
-        codingMinutesByProject[category] =
-            (codingMinutesByProject[category] ?? 0) + minutes;
+        codingMinutesByProject[category]=(codingMinutesByProject[category]??0)+minutes;
+        final task=(row['task_title'] as String?)?.trim();
+        final taskCategory=task==null||task.isEmpty?'General project work':task;
+        codingMinutesByTask[taskCategory]=(codingMinutesByTask[taskCategory]??0)+minutes;
+        final language=(row['language'] as String?)?.trim();
+        final languageCategory=language==null||language.isEmpty?'Unspecified':language;
+        codingMinutesByLanguage[languageCategory]=(codingMinutesByLanguage[languageCategory]??0)+minutes;
       }
     }
 
     final workoutRows = await db.query(
       'workouts',
-      columns: ['date', 'duration_minutes', 'activity'],
+      columns: ['date','duration_minutes','activity','sets','reps','rounds','intensity'],
     );
-    var workoutMinutes = 0;
-    final workoutMinutesByActivity = <String, int>{};
-    for (final row in workoutRows) {
+    var workoutMinutes=0;
+    var workoutSets=0,workoutReps=0,workoutRounds=0,intensityTotal=0,intensityCount=0;
+    var ratedWorkoutEntries=0;
+    final workoutMinutesByActivity=<String,int>{};
+    for(final row in workoutRows){
       final date = _parseDate(row['date']);
       if (date == null) continue;
       final minutes = (row['duration_minutes'] as num?)?.toInt() ?? 0;
       if (minutes < 0) continue;
       final key = _dateKey(date);
       if (daily.containsKey(key)) {
-        workoutMinutes += minutes;
-        daily[key]!.workoutMinutes += minutes;
+        workoutMinutes+=minutes;
+        daily[key]!.workoutMinutes+=minutes;
+        final sets=(row['sets'] as num?)?.toInt();
+        final reps=(row['reps'] as num?)?.toInt();
+        final rounds=(row['rounds'] as num?)?.toInt();
+        final intensity=(row['intensity'] as num?)?.toInt();
+        if(sets!=null)workoutSets+=sets;
+        if(reps!=null)workoutReps+=reps*(sets??1);
+        if(rounds!=null)workoutRounds+=rounds;
+        if(intensity!=null&&intensity>=1&&intensity<=10){
+          intensityTotal+=intensity;
+          intensityCount++;
+          ratedWorkoutEntries++;
+        }
         final activity = (row['activity'] as String?)?.trim();
         final category = activity == null || activity.isEmpty ? 'Other' : activity;
         workoutMinutesByActivity[category] =
@@ -233,7 +300,20 @@ class AnalyticsRepository {
     final completedMilestones =
         milestoneRows.where((row) => row['done'] == 1).length;
 
-    final bookRows = await db.query('books', columns: ['progress']);
+    final bookRows = await db.query('books', columns: ['progress','total_pages','current_page','subject']);
+    var pagesRead=0,totalPagesTracked=0;
+    final pagesReadBySubject=<String,int>{};
+    for(final row in bookRows){
+      final total=(row['total_pages'] as num?)?.toInt();
+      final current=(row['current_page'] as num?)?.toInt()??0;
+      if(total==null||total<=0)continue;
+      final bounded=current.clamp(0,total).toInt();
+      pagesRead+=bounded;
+      totalPagesTracked+=total;
+      final subject=(row['subject'] as String?)?.trim();
+      final key=subject==null||subject.isEmpty?'Uncategorised':subject;
+      pagesReadBySubject[key]=(pagesReadBySubject[key]??0)+bounded;
+    }
     final totalBooks = bookRows.length;
     final bookProgressTotal = bookRows.fold<double>(
       0,
@@ -256,7 +336,7 @@ class AnalyticsRepository {
       'journal',
       columns: ['id','mood','productivity'],
       where: 'date BETWEEN ? AND ?',
-      whereArgs: [firstKey, _dateKey(today)],
+      whereArgs: [firstKey, lastKey],
     );
     var moodTotal=0, moodCount=0, productivityTotal=0, productivityCount=0, ratedJournalEntries=0;
     for(final row in journalRows){
@@ -270,7 +350,7 @@ class AnalyticsRepository {
     final habitRate =
         habitChecks == 0 ? 0.0 : habitsCompleted / habitChecks;
     return AnalyticsReport(
-      periodDays: days,
+      periodDays: periodDays,
       daily: daily.values.toList(),
       studyMinutes: studyMinutes,
       codingMinutes: codingMinutes,
@@ -296,8 +376,18 @@ class AnalyticsRepository {
       averageMood: moodCount==0?0:moodTotal/moodCount,
       averageProductivity: productivityCount==0?0:productivityTotal/productivityCount,
       ratedJournalEntries: ratedJournalEntries,
+      pagesRead:pagesRead,
+      totalPagesTracked:totalPagesTracked,
+      pagesReadBySubject:pagesReadBySubject,
+      workoutSets:workoutSets,
+      workoutReps:workoutReps,
+      workoutRounds:workoutRounds,
+      averageWorkoutIntensity:intensityCount==0?0:intensityTotal/intensityCount,
+      ratedWorkoutEntries:ratedWorkoutEntries,
       studyMinutesBySubject: studyMinutesBySubject,
       codingMinutesByProject: codingMinutesByProject,
+      codingMinutesByTask:codingMinutesByTask,
+      codingMinutesByLanguage:codingMinutesByLanguage,
       workoutMinutesByActivity: workoutMinutesByActivity,
     );
   }

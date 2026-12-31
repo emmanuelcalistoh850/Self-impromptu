@@ -2,7 +2,7 @@ import 'package:sqflite/sqflite.dart';
 import 'package:path/path.dart' as p;
 
 class AppDatabase {
-  static const int schemaVersion = 5;
+  static const int schemaVersion = 7;
   AppDatabase._();
   static final instance = AppDatabase._();
   Future<Database>? _opening;
@@ -21,6 +21,8 @@ class AppDatabase {
         if (oldVersion < 3) { for (final sql in goalsV3) { await db.execute(sql); } }
         if (oldVersion < 4) { for (final sql in journalV4) { await db.execute(sql); } }
         if (oldVersion < 5) { for (final sql in studyLibraryV5) { await db.execute(sql); } }
+        if (oldVersion < 6) { for (final sql in fitnessV6) { await db.execute(sql); } }
+        if (oldVersion < 7) { for (final sql in programmingV7) { await db.execute(sql); } }
       },
       onCreate: (db, version) async {
         for (final sql in schema) { await db.execute(sql); }
@@ -28,6 +30,8 @@ class AppDatabase {
         for (final sql in goalsV3) { await db.execute(sql); }
         for (final sql in journalV4) { await db.execute(sql); }
         for (final sql in studyLibraryV5) { await db.execute(sql); }
+        for (final sql in fitnessV6) { await db.execute(sql); }
+        for (final sql in programmingV7) { await db.execute(sql); }
       },
     );
   }
@@ -74,6 +78,21 @@ class AppDatabase {
     "ALTER TABLE books ADD COLUMN subject TEXT NOT NULL DEFAULT ''",
     'ALTER TABLE books ADD COLUMN total_pages INTEGER CHECK(total_pages IS NULL OR total_pages > 0)',
     'ALTER TABLE books ADD COLUMN current_page INTEGER NOT NULL DEFAULT 0 CHECK(current_page >= 0)',
+  ];
+
+  static const programmingV7 = <String>[
+    'ALTER TABLE work_logs ADD COLUMN task_id INTEGER REFERENCES tasks(id) ON DELETE SET NULL',
+    "ALTER TABLE work_logs ADD COLUMN language TEXT NOT NULL DEFAULT ''",
+    "ALTER TABLE work_logs ADD COLUMN description TEXT NOT NULL DEFAULT ''",
+  ];
+
+  static const fitnessV6 = <String>[
+    'ALTER TABLE habits ADD COLUMN target_days_per_week INTEGER NOT NULL DEFAULT 7 CHECK(target_days_per_week BETWEEN 1 AND 7)',
+    'ALTER TABLE workouts ADD COLUMN sets INTEGER CHECK(sets IS NULL OR sets BETWEEN 1 AND 100)',
+    'ALTER TABLE workouts ADD COLUMN reps INTEGER CHECK(reps IS NULL OR reps BETWEEN 1 AND 1000)',
+    'ALTER TABLE workouts ADD COLUMN rounds INTEGER CHECK(rounds IS NULL OR rounds BETWEEN 1 AND 100)',
+    'ALTER TABLE workouts ADD COLUMN intensity INTEGER CHECK(intensity IS NULL OR intensity BETWEEN 1 AND 10)',
+    'ALTER TABLE sleep_logs ADD COLUMN quality INTEGER CHECK(quality IS NULL OR quality BETWEEN 1 AND 5)',
   ];
 
   static const journalV4 = <String>[

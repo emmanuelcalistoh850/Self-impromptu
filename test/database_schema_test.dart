@@ -39,5 +39,21 @@ void main() {
     expect(migration,contains('ADD COLUMN total_pages'));
     expect(migration,contains('ADD COLUMN current_page'));
   });
+  test('Version 6 migration adds fitness metrics and habit targets', () {
+    final migration=AppDatabase.fitnessV6.join('\\n');
+    expect(migration,contains('target_days_per_week'));
+    expect(migration,contains('ADD COLUMN sets'));
+    expect(migration,contains('ADD COLUMN reps'));
+    expect(migration,contains('ADD COLUMN rounds'));
+    expect(migration,contains('ADD COLUMN intensity'));
+    expect(migration,contains('ADD COLUMN quality'));
+  });
+  test('Version 7 migration adds programming work-log context', () {
+    final migration=AppDatabase.programmingV7.join('\\n');
+    expect(migration,contains('ADD COLUMN task_id'));
+    expect(migration,contains('ADD COLUMN language'));
+    expect(migration,contains('ADD COLUMN description'));
+    expect(AppDatabase.schemaVersion,7);
+  });
 
 }

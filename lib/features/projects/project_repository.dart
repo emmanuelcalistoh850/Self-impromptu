@@ -5,7 +5,10 @@ class ProjectRepository {
     final db=await AppDatabase.instance.database;
     return db.rawQuery("""SELECT p.*, COUNT(t.id) AS total,
       COALESCE(SUM(CASE WHEN t.status='done' THEN 1 ELSE 0 END),0) AS completed,
-      COALESCE(SUM(CASE WHEN t.due_at IS NOT NULL AND t.due_at < date('now') AND t.status!='done' THEN 1 ELSE 0 END),0) AS overdue
+      COALESCE(SUM(CASE WHEN t.due_at IS NOT NULL AND t.due_at < date('now') AND t.status!='done' THEN 1 ELSE 0 END),0) AS overdue,
+      COALESCE((SELECT SUM(CAST((julianday(COALESCE(w.end_at,datetime('now'))) - julianday(w.start_at))*1440 AS INTEGER))
+        FROM work_logs w WHERE w.project_id=p.id AND
+        (w.end_at IS NULL OR julianday(w.end_at)>julianday(w.start_at))),0) AS tracked_minutes
       FROM projects p LEFT JOIN tasks t ON t.project_id=p.id
       GROUP BY p.id ORDER BY p.id DESC""");
   }
@@ -44,17 +47,39 @@ class ProjectRepository {
   Future<void> subtaskDone(int id,bool done) async {
     await (await AppDatabase.instance.database).update('subtasks',{'done':done?1:0},where:'id=?',whereArgs:[id]);
   }
-  Future<void> start(int project) async {
+  Future<void> start(
+    int project, {
+    int? taskId,
+    String language='',
+    String description='',
+  }) async {
     final db=await AppDatabase.instance.database;
+    if(language.length>40)throw ArgumentError('Language label must be 40 characters or fewer.');
+    if(description.length>500)throw ArgumentError('Work description must be 500 characters or fewer.');
     await db.transaction((txn) async {
       final active=await txn.query('work_logs',where:'end_at IS NULL',limit:1);
-      if(active.isNotEmpty) throw StateError('A timer is already running');
-      await txn.insert('work_logs',{'project_id':project,'start_at':DateTime.now().toUtc().toIso8601String()});
+      if(active.isNotEmpty)throw StateError('A timer is already running');
+      if(taskId!=null){
+        final task=await txn.query('tasks',columns:['id'],where:'id=? AND project_id=?',whereArgs:[taskId,project],limit:1);
+        if(task.isEmpty)throw ArgumentError('The selected task does not belong to this project.');
+      }
+      await txn.insert('work_logs',{
+        'project_id':project,
+        'task_id':taskId,
+        'language':language.trim(),
+        'description':description.trim(),
+        'start_at':DateTime.now().toUtc().toIso8601String(),
+      });
     });
   }
   Future<void> stop(int project) async {
     await (await AppDatabase.instance.database).update('work_logs',{'end_at':DateTime.now().toUtc().toIso8601String()},where:'project_id=? AND end_at IS NULL',whereArgs:[project]);
   }
   Future<List<Map<String,Object?>>> logs(int project) async =>
-    (await AppDatabase.instance.database).query('work_logs',where:'project_id=?',whereArgs:[project],orderBy:'id DESC');
+    (await AppDatabase.instance.database).rawQuery(
+      'SELECT w.*,t.title AS task_title FROM work_logs w '
+      'LEFT JOIN tasks t ON t.id=w.task_id '
+      'WHERE w.project_id=? ORDER BY w.id DESC',
+      [project],
+    );
 }

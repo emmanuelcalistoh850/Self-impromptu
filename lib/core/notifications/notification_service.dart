@@ -149,7 +149,7 @@ class NotificationService {
     final rows=await db.rawQuery(
       "SELECT t.id,t.title,t.due_at,p.title AS project_title "
       "FROM tasks t JOIN projects p ON p.id=t.project_id "
-      "WHERE t.status!='done' AND t.due_at IS NOT NULL "
+      "WHERE p.status='active' AND t.status!='done' AND t.due_at IS NOT NULL "
       "AND t.due_at>=? AND t.due_at<=? ORDER BY t.due_at ASC LIMIT ?",
       [
         '${today.year.toString().padLeft(4,'0')}-${today.month.toString().padLeft(2,'0')}-${today.day.toString().padLeft(2,'0')}',
