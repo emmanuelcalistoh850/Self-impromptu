@@ -177,11 +177,11 @@ class _LibraryPageState extends State<LibraryPage> {
         (groups[subject.isEmpty?'Uncategorized':subject]??=<Map<String,Object?>>[]).add(book);
       }
       return ListView(padding:const EdgeInsets.fromLTRB(12,0,12,12),children:[
-        Card(child(ListTile(
+        Card(child:ListTile(
           leading:const Icon(Icons.local_library_outlined),
           title:Text('${s.data!.length} books in your library'),
           subtitle:const Text('Files are stored locally on this device.'),
-        ))),
+        )),
         for(final group in groups.entries) ...[
           Padding(padding:const EdgeInsets.fromLTRB(8,16,8,6),
             child:Text(group.key,style:Theme.of(context).textTheme.titleMedium)),
@@ -189,7 +189,8 @@ class _LibraryPageState extends State<LibraryPage> {
             leading:Icon(book['format']=='pdf'?Icons.picture_as_pdf_outlined:Icons.menu_book_outlined),
             title:Text(book['title'] as String),
             subtitle:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-              Text('${(book['author'] as String? ?? '').isEmpty?'': '${book['author']} · '}${book['format']}'),
+              if((book['author'] as String? ?? '').trim().isNotEmpty)Text(book['author'] as String),
+              Text((book['format'] as String).toUpperCase()),
               if((book['total_pages'] as int? ?? 0)>0)
                 Text('${book['current_page']} / ${book['total_pages']} pages · ${((book['progress'] as num)*100).round()}%')
               else Text('${((book['progress'] as num)*100).round()}% complete'),
