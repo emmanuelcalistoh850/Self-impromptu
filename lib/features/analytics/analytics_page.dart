@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'package:cross_file/cross_file.dart';
 import 'package:flutter/material.dart';
 import 'package:share_plus/share_plus.dart';
 import '../../core/analytics/analytics_repository.dart';
@@ -56,7 +55,15 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
       ['summary','','habit_completion_rate',data.habitCompletionRate,'ratio','Saved check-ins only'],
       ['summary','','average_mood',data.averageMood,'out_of_5','Entries with at least one rating in selected period'],
       ['summary','','average_productivity',data.averageProductivity,'out_of_5','Rated journal entries in selected period'],
-      ['summary','','rated_journal_entries',data.ratedJournalEntries,'entries','Maximum count with either rating recorded'],
+      ['summary','','rated_journal_entries',data.ratedJournalEntries,'entries','Entries with at least one rating'],
+      ['summary','','pages_read',data.pagesRead,'pages','All-time current reading positions for books with page counts'],
+      ['summary','','pages_tracked',data.totalPagesTracked,'pages','All-time total pages across books with page counts'],
+      ['summary','','workout_sets',data.workoutSets,'sets','Logged sets in selected period'],
+      ['summary','','workout_reps',data.workoutReps,'reps','Recorded repetitions multiplied by sets when available'],
+      ['summary','','workout_rounds',data.workoutRounds,'rounds','Logged rounds in selected period'],
+      ['summary','','average_workout_intensity',data.averageWorkoutIntensity,'out_of_10','Rated workouts in selected period'],
+      for(final entry in data.pagesReadBySubject.entries)
+        ['reading_subject','','pages_read',entry.value,'pages',entry.key],
       ['summary','','goal_completion_rate',data.goalCompletionRate,'ratio','All-time'],
       ['summary','','milestone_completion_rate',data.milestoneCompletionRate,'ratio','All-time'],
       ['summary','','task_completion_rate',data.taskCompletionRate,'ratio','All-time'],
@@ -181,6 +188,40 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
               values: data.workoutMinutesByActivity,
               color: Theme.of(context).colorScheme.tertiary,
               formatDuration: duration),
+            const SizedBox(height: 8),
+            Card(child:Padding(
+              padding:const EdgeInsets.all(14),
+              child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+                Text('Training volume',style:Theme.of(context).textTheme.titleMedium),
+                const SizedBox(height:8),
+                Row(children:[
+                  Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+                    const Text('Sets'),
+                    Text('${data.workoutSets}',style:Theme.of(context).textTheme.headlineSmall),
+                  ])),
+                  Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+                    const Text('Repetitions'),
+                    Text('${data.workoutReps}',style:Theme.of(context).textTheme.headlineSmall),
+                  ])),
+                  Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+                    const Text('Rounds'),
+                    Text('${data.workoutRounds}',style:Theme.of(context).textTheme.headlineSmall),
+                  ])),
+                ]),
+                Text(data.ratedWorkoutEntries==0?'No intensity ratings in this period.':'Average intensity: ${data.averageWorkoutIntensity.toStringAsFixed(1)} / 10 · ${data.ratedWorkoutEntries} rated sessions'),
+              ]),
+            )),
+            _BreakdownCard(
+              title:'Pages read by subject · all-time',
+              values:data.pagesReadBySubject,
+              color:Theme.of(context).colorScheme.primary,
+              formatDuration:(pages)=>'$pages pages',
+            ),
+            Card(child:ListTile(
+              leading:const Icon(Icons.menu_book_outlined),
+              title:Text('${data.pagesRead} / ${data.totalPagesTracked} pages tracked'),
+              subtitle:const Text('Sum of current page positions for books with page counts.'),
+            )),
             const SizedBox(height: 12),
             Card(child:Padding(
               padding:const EdgeInsets.all(14),
