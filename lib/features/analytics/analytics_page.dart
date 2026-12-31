@@ -103,6 +103,12 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
       ['summary','','workout_reps',data.workoutReps,'reps','Recorded repetitions multiplied by sets when available'],
       ['summary','','workout_rounds',data.workoutRounds,'rounds','Logged rounds in selected period'],
       ['summary','','average_workout_intensity',data.averageWorkoutIntensity,'out_of_10','Rated workouts in selected period'],
+      for(final entry in data.codingMinutesByProject.entries)
+        ['coding_project','','minutes',entry.value,'minutes',entry.key],
+      for(final entry in data.codingMinutesByTask.entries)
+        ['coding_task','','minutes',entry.value,'minutes',entry.key],
+      for(final entry in data.codingMinutesByLanguage.entries)
+        ['coding_language','','minutes',entry.value,'minutes',entry.key],
       for(final entry in data.pagesReadBySubject.entries)
         ['reading_subject','','pages_read',entry.value,'pages',entry.key],
       ['summary','','goal_completion_rate',data.goalCompletionRate,'ratio','All-time'],
@@ -244,6 +250,14 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
               values: data.codingMinutesByProject,
               color: Theme.of(context).colorScheme.secondary,
               formatDuration: duration),
+            _BreakdownCard(title:'Programming time by task',
+              values:data.codingMinutesByTask,
+              color:Theme.of(context).colorScheme.secondary,
+              formatDuration:duration),
+            _BreakdownCard(title:'Programming time by language',
+              values:data.codingMinutesByLanguage,
+              color:Theme.of(context).colorScheme.secondary,
+              formatDuration:duration),
             _BreakdownCard(title: 'Exercise time by activity',
               values: data.workoutMinutesByActivity,
               color: Theme.of(context).colorScheme.tertiary,
