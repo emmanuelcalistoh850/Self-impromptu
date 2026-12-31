@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/database/dashboard_repository.dart';
 
 class AppShell extends StatefulWidget {
   const AppShell({super.key});
@@ -32,17 +33,50 @@ class _AppShellState extends State<AppShell> {
   );
 }
 
-class _Home extends StatelessWidget {
+class _Home extends StatefulWidget {
   const _Home();
+  @override
+  State<_Home> createState() => _HomeState();
+}
+
+class _HomeState extends State<_Home> {
+  late Future<Map<String, int>> counts;
+  @override
+  void initState() {
+    super.initState();
+    counts = DashboardRepository().counts();
+  }
+
+  void refresh() => setState(() => counts = DashboardRepository().counts());
 
   @override
-  Widget build(BuildContext context) => ListView(
-    padding: const EdgeInsets.all(12),
-    children: [
-      Text('Daily overview', style: Theme.of(context).textTheme.headlineSmall),
-      const SizedBox(height: 8),
-      for (final title in ['Study schedule', 'Active projects', 'Habit progress', 'Goals'])
-        Card(child: ListTile(title: Text(title), subtitle: const Text('No records yet'))),
-    ],
+  Widget build(BuildContext context) => FutureBuilder<Map<String, int>>(
+    future: counts,
+    builder: (context, snapshot) {
+      if (snapshot.hasError) {
+        return Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const Text('Could not load local data.'),
+          TextButton(onPressed: refresh, child: const Text('Retry')),
+        ]));
+      }
+      final values = snapshot.data;
+      return RefreshIndicator(
+        onRefresh: () async { refresh(); await counts; },
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.all(12),
+          children: [
+            Text('Daily overview', style: Theme.of(context).textTheme.headlineSmall),
+            const SizedBox(height: 8),
+            for (final item in const {
+              'Study schedule': 'study', 'Active projects': 'projects',
+              'Habits': 'habits', 'Goals': 'goals',
+            }.entries)
+              Card(child: ListTile(title: Text(item.key),
+                subtitle: Text(values == null ? 'Loading…' : '${values[item.value] ?? 0} records'))),
+          ],
+        ),
+      );
+    },
   );
 }
