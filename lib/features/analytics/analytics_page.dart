@@ -38,8 +38,6 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
     return hours == 0 ? '$remainder min' : '${hours}h ${remainder}m';
   }
 
-  String percent(double value) => '${(value * 100).round()}%';
-
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('Analytics')),
@@ -84,7 +82,7 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
                 onSelected: (_) => changePeriod(30)),
             ]),
             const SizedBox(height: 8),
-            _ActivityChart(days: data.daily, formatDuration: duration),
+            _ActivityChart(days: data.daily),
             const SizedBox(height: 8),
             Text('Activity totals · last $periodDays days',
               style: Theme.of(context).textTheme.titleMedium),
@@ -99,7 +97,7 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
               children: [
                 _MetricCard(title: 'Study time',
                   value: duration(data.studyMinutes),
-                  subtitle: 'Completed study sessions',
+                  subtitle: 'Scheduled time marked complete',
                   icon: Icons.school_outlined),
                 _MetricCard(title: 'Programming',
                   value: duration(data.codingMinutes),
@@ -112,7 +110,7 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
                 _MetricCard(title: 'Average sleep',
                   value: data.averageSleepMinutes == 0
                     ? '—' : duration(data.averageSleepMinutes),
-                  subtitle: 'Per recorded sleep entry',
+                  subtitle: 'Average per recorded night',
                   icon: Icons.bedtime_outlined),
               ],
             ),
@@ -129,9 +127,16 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
             _ProgressCard(
               title: 'Reading progress',
               value: data.averageBookProgress,
-              detail: '${data.completedBooks} completed of ${data.totalBooks} books · average progress',
+              detail: '${data.completedBooks} completed of ${data.totalBooks} books · average progress · all-time',
               emptyText: 'Import books and update reading progress to see this metric.',
               hasData: data.totalBooks > 0,
+            ),
+            _ProgressCard(
+              title: 'Goal completion',
+              value: data.goalCompletionRate,
+              detail: '${data.completedGoals} completed of ${data.totalGoals} goals · all-time',
+              emptyText: 'Create goals to start measuring completion.',
+              hasData: data.totalGoals > 0,
             ),
             _ProgressCard(
               title: 'Goal milestones',
@@ -169,7 +174,7 @@ class _AnalyticsPageState extends State<AnalyticsPage> {
             ])),
             const SizedBox(height: 12),
             Text(
-              'Metric notes: habit percentage uses saved check-ins only; days without a check-in are not treated as failures. Sleep average uses valid recorded sleep entries ending within the selected period. Goals, milestones, books and project totals are all-time figures. Coding time includes stopped timers only; a currently running timer is excluded.',
+              'Metric notes: habit percentage uses saved check-ins only; days without a check-in are not treated as failures. Sleep average uses valid recorded sleep entries ending within the selected period. Goals, milestones, books and project totals are all-time figures. Study time is the scheduled duration of sessions marked complete, not stopwatch-measured study time. Coding time includes stopped timers only; a currently running timer is excluded.',
               style: Theme.of(context).textTheme.bodySmall,
             ),
             const SizedBox(height: 24),
@@ -270,9 +275,7 @@ class _SummaryRow extends StatelessWidget {
 
 class _ActivityChart extends StatelessWidget {
   final List<DailyAnalytics> days;
-  final String Function(int) formatDuration;
-
-  const _ActivityChart({required this.days, required this.formatDuration});
+  const _ActivityChart({required this.days});
 
   @override
   Widget build(BuildContext context) {
@@ -299,7 +302,7 @@ class _ActivityChart extends StatelessWidget {
         Text('Daily activity',
           style: Theme.of(context).textTheme.titleMedium),
         const SizedBox(height: 4),
-        Text('Minutes logged per day',
+        Text('Recorded minutes by activity · study uses scheduled session length',
           style: Theme.of(context).textTheme.bodySmall),
         const SizedBox(height: 14),
         SingleChildScrollView(
@@ -325,7 +328,7 @@ class _ActivityChart extends StatelessWidget {
                       ],
                     )),
                     const SizedBox(height: 7),
-                    Text(weekday[day.date.weekday - 1],
+                    Text(days.length > 7 ? '${day.date.day}' : weekday[day.date.weekday - 1],
                       style: Theme.of(context).textTheme.labelSmall),
                   ],
                 )),
