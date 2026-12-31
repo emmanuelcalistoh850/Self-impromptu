@@ -22,6 +22,27 @@ class AppShell extends StatefulWidget {
 
 class _AppShellState extends State<AppShell> {
   int selected = 0;
+  late final List<Widget?> pages;
+
+  @override
+  void initState() {
+    super.initState();
+    pages = List<Widget?>.filled(5, null);
+    pages[0] = _Home(onNavigate: select);
+  }
+
+  void select(int index) {
+    setState(() {
+      selected = index;
+      pages[index] ??= switch (index) {
+        1 => const StudyPage(),
+        2 => const ProjectsPage(),
+        3 => const HabitsPage(),
+        4 => const _MorePage(),
+        _ => _Home(onNavigate: select),
+      };
+    });
+  }
 
   static const labels = ['Home', 'Study', 'Projects', 'Habits', 'More'];
   static const icons = [
@@ -67,17 +88,11 @@ class _AppShellState extends State<AppShell> {
       ),
       body: IndexedStack(
         index: selected,
-        children: [
-          const _Home(),
-          const StudyPage(),
-          const ProjectsPage(),
-          const HabitsPage(),
-          const _MorePage(),
-        ],
+        children: [for (var i = 0; i < pages.length; i++) pages[i] ?? const SizedBox.shrink()],
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: selected,
-        onDestinationSelected: (index) => setState(() => selected = index),
+        onDestinationSelected: select,
         destinations: [
           for (var i = 0; i < labels.length; i++)
             NavigationDestination(
@@ -92,7 +107,8 @@ class _AppShellState extends State<AppShell> {
 }
 
 class _Home extends StatefulWidget {
-  const _Home();
+  const _Home({required this.onNavigate});
+  final ValueChanged<int> onNavigate;
 
   @override
   State<_Home> createState() => _HomeState();
@@ -113,7 +129,16 @@ class _HomeState extends State<_Home> {
     await next;
   }
 
-  void open(Widget page) {
+  void openBarePage(String title, Widget page) {
+    Navigator.of(context).push(MaterialPageRoute(
+      builder: (_) => Scaffold(
+        appBar: AppBar(title: Text(title)),
+        body: page,
+      ),
+    ));
+  }
+
+  void openPage(Widget page) {
     Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));
   }
 
@@ -181,7 +206,7 @@ class _HomeState extends State<_Home> {
                             foregroundColor: AppTheme.navy,
                             minimumSize: const Size(0, 44),
                           ),
-                          onPressed: () => open(const StudyPage()),
+                          onPressed: () => widget.onNavigate(1),
                           child: const Row(mainAxisSize: MainAxisSize.min, children: [
                             Icon(Icons.play_arrow_rounded, size: 19),
                             SizedBox(width: 6),
@@ -234,19 +259,19 @@ class _HomeState extends State<_Home> {
                 mainAxisSpacing: 10,
                 childAspectRatio: 2.35,
                 children: [
-                  _QuickAction(icon: Icons.menu_book_rounded, label: 'Study planner', onTap: () => open(const StudyPage())),
-                  _QuickAction(icon: Icons.work_outline_rounded, label: 'Projects', onTap: () => open(const ProjectsPage())),
-                  _QuickAction(icon: Icons.fitness_center_rounded, label: 'Fitness', onTap: () => open(const FitnessPage())),
-                  _QuickAction(icon: Icons.local_library_outlined, label: 'My library', onTap: () => open(const LibraryPage())),
-                  _QuickAction(icon: Icons.check_circle_outline_rounded, label: 'Habits', onTap: () => open(const HabitsPage())),
-                  _QuickAction(icon: Icons.insights_rounded, label: 'Analytics', onTap: () => open(const AnalyticsPage())),
+                  _QuickAction(icon: Icons.menu_book_rounded, label: 'Study planner', onTap: () => widget.onNavigate(1)),
+                  _QuickAction(icon: Icons.work_outline_rounded, label: 'Projects', onTap: () => widget.onNavigate(2)),
+                  _QuickAction(icon: Icons.fitness_center_rounded, label: 'Fitness', onTap: () => openBarePage('Fitness & recovery', const FitnessPage())),
+                  _QuickAction(icon: Icons.local_library_outlined, label: 'My library', onTap: () => openBarePage('Reading library', const LibraryPage())),
+                  _QuickAction(icon: Icons.check_circle_outline_rounded, label: 'Habits', onTap: () => widget.onNavigate(3)),
+                  _QuickAction(icon: Icons.insights_rounded, label: 'Analytics', onTap: () => openPage(const AnalyticsPage())),
                 ],
               ),
               const SizedBox(height: 18),
               Card(
                 child: InkWell(
                   borderRadius: BorderRadius.circular(18),
-                  onTap: () => open(const BackupRestorePage()),
+                  onTap: () => openPage(const BackupRestorePage()),
                   child: Padding(
                     padding: const EdgeInsets.all(15),
                     child: Row(children: [
@@ -349,8 +374,10 @@ class _QuickAction extends StatelessWidget {
 class _MorePage extends StatelessWidget {
   const _MorePage();
 
-  void open(BuildContext context, Widget page) {
-    Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));
+  void open(BuildContext context, String title, Widget page, {bool wrap = false}) {
+    Navigator.of(context).push(MaterialPageRoute(builder: (_) => wrap
+      ? Scaffold(appBar: AppBar(title: Text(title)), body: page)
+      : page));
   }
 
   @override
@@ -387,7 +414,8 @@ class _MorePage extends StatelessWidget {
             child: Card(
               child: InkWell(
                 borderRadius: BorderRadius.circular(18),
-                onTap: () => open(context, module.page),
+                onTap: () => open(context, module.title, module.page,
+                  wrap: module.page is FitnessPage || module.page is LibraryPage),
                 child: Padding(
                   padding: const EdgeInsets.all(14),
                   child: Row(children: [
