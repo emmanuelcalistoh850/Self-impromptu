@@ -36,6 +36,8 @@ class _AppShellState extends State<AppShell> {
   void select(int index) {
     setState(() {
       selected = index;
+      // Reload the planner when returning from the library.
+      if (index == 1) pages[index] = null;
       pages[index] ??= switch (index) {
         1 => const StudyPage(),
         2 => const ProjectsPage(),
