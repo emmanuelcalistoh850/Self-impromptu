@@ -6,7 +6,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:path/path.dart' as p;
 import 'book_reader.dart';
-import '../study/reading_timetable.dart';
+import '../study/reading_timetable.dart' show readingCategories;
 import '../../core/database/app_database.dart';
 
 class LibraryPage extends StatefulWidget {
