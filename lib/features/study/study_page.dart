@@ -223,7 +223,7 @@ class _StudyPageState extends State<StudyPage> {
             const SizedBox(height: 18),
             AppSectionHeader(
               title: 'Study sessions',
-              subtitle: '\${rows.length} sessions saved on this device',
+              subtitle: '${rows.length} sessions saved on this device',
               action: FilledButton.icon(
                 onPressed: () => editSession(),
                 icon: const Icon(Icons.add_rounded, size: 18),
@@ -296,12 +296,12 @@ class _StudyPageState extends State<StudyPage> {
                           ),
                           _StudyMeta(
                             icon: Icons.timer_outlined,
-                            label: '\${DateTime.parse(item['ends_at'] as String).difference(DateTime.parse(item['starts_at'] as String)).inMinutes} planned min',
+                            label: '${DateTime.parse(item['ends_at'] as String).difference(DateTime.parse(item['starts_at'] as String)).inMinutes} planned min',
                           ),
                           if (item['actual_minutes'] != null)
                             _StudyMeta(
                               icon: Icons.check_circle_outline,
-                              label: '\${item['actual_minutes']} actual min',
+                              label: '${item['actual_minutes']} actual min',
                             ),
                         ],
                       ),
@@ -320,4 +320,21 @@ class _StudyPageState extends State<StudyPage> {
       },
     );
   }
+}
+ 
+class _StudyMeta extends StatelessWidget {
+  const _StudyMeta({required this.icon, required this.label});
+
+  final IconData icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 15, color: Theme.of(context).colorScheme.onSurfaceVariant),
+          const SizedBox(width: 5),
+          Text(label, style: Theme.of(context).textTheme.bodySmall),
+        ],
+      );
 }
