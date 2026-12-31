@@ -188,60 +188,7 @@ jobs:
           p = Path('pubspec.yaml')
           text = p.read_text()
           n = os.environ['RUN_NUMBER']
-          text, count = re.subn(r'^version: .+
-        run: flutter pub get
-
-      - name: Align Android plugin compile SDK
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          import re
-          root = Path.home() / '.pub-cache' / 'hosted'
-          files = list(root.glob('*/file_picker-*/android/build.gradle*'))
-          if not files:
-              raise SystemExit('file_picker Android Gradle file not found')
-          for path in files:
-              content = path.read_text()
-              content, count = re.subn(r'(compileSdk(?:Version)?\s*(?:=\s*)?)\d+', r'\g<1>37', content)
-              if not count:
-                  raise SystemExit(f'Could not locate compileSdk in {path}')
-              path.write_text(content)
-          PY
-
-      - name: Analyze
-        run: flutter analyze --no-fatal-infos
-
-      - name: Test
-        run: flutter test
-
-      - name: Build signed APK and App Bundle
-        run: |
-          flutter build apk --release
-          flutter build appbundle --release
-
-      - name: Upload signed release artifacts
-        uses: actions/upload-artifact@v4
-        with:
-          name: self-impromptu-android-release
-          path: |
-            build/app/outputs/flutter-apk/app-release.apk
-            build/app/outputs/bundle/release/app-release.aab
-          if-no-files-found: error
-          retention-days: 90
-
-      - name: Publish signed APK on tagged release
-        if: startsWith(github.ref, 'refs/tags/v')
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.ref_name }}
-        run: |
-          set -euo pipefail
-          VERSION="${TAG#v}"
-          ACTUAL="$(sed -n 's/^version: \([^+]*\).*/\1/p' pubspec.yaml)"
-          test "$VERSION" = "$ACTUAL" || { echo "Tag must match pubspec version"; exit 1; }
-          cp build/app/outputs/flutter-apk/app-release.apk "self-impromptu-${TAG}.apk"
-          gh release create "$TAG" "self-impromptu-${TAG}.apk" --title "Self Impromptu $TAG" --generate-notes
-, f'version: 0.1.{n}+{n}', text, count=1, flags=re.M)
+          text, count = re.subn(r'^version: .+$', f'version: 0.1.{n}+{n}', text, count=1, flags=re.M)
           if count != 1: raise SystemExit('Missing version')
           p.write_text(text)
           PY
