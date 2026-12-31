@@ -22,6 +22,9 @@ AnalyticsReport report({
   int workoutRounds = 0,
   double averageWorkoutIntensity = 0,
   int ratedWorkoutEntries = 0,
+  Map<String,int> codingMinutesByProject = const {},
+  Map<String,int> codingMinutesByTask = const {},
+  Map<String,int> codingMinutesByLanguage = const {},
 }) => AnalyticsReport(
   periodDays: 7,
   daily: [DailyAnalytics(DateTime(2026, 12, 31))],
@@ -56,7 +59,9 @@ AnalyticsReport report({
   averageWorkoutIntensity:averageWorkoutIntensity,
   ratedWorkoutEntries:ratedWorkoutEntries,
   studyMinutesBySubject: const {},
-  codingMinutesByProject: const {},
+  codingMinutesByProject:codingMinutesByProject,
+  codingMinutesByTask:codingMinutesByTask,
+  codingMinutesByLanguage:codingMinutesByLanguage,
   workoutMinutesByActivity: const {},
 );
 
@@ -108,6 +113,9 @@ void main() {
         workoutRounds: 6,
         averageWorkoutIntensity: 7.5,
         ratedWorkoutEntries: 3,
+        codingMinutesByProject:const {'Self Impromptu':120},
+        codingMinutesByTask:const {'Analytics':75},
+        codingMinutesByLanguage:const {'Dart':90},
       );
 
       expect(value.goalCompletionRate, 0.5);
@@ -126,6 +134,9 @@ void main() {
       expect(value.workoutRounds, 6);
       expect(value.averageWorkoutIntensity, 7.5);
       expect(value.ratedWorkoutEntries, 3);
+      expect(value.codingMinutesByProject['Self Impromptu'],120);
+      expect(value.codingMinutesByTask['Analytics'],75);
+      expect(value.codingMinutesByLanguage['Dart'],90);
     });
 
     test('returns zero when a category has no records', () {
