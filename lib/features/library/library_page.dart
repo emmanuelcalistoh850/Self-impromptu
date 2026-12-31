@@ -5,7 +5,8 @@ import '../../core/widgets/app_widgets.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:path/path.dart' as p;
-import 'package:open_filex/open_filex.dart';
+import 'book_reader.dart';
+import '../study/reading_timetable.dart';
 import '../../core/database/app_database.dart';
 
 class LibraryPage extends StatefulWidget {
@@ -49,6 +50,7 @@ class _LibraryPageState extends State<LibraryPage> {
         await (await AppDatabase.instance.database).insert('books',{
           'title':p.basenameWithoutExtension(file.name),
           'format':extension,
+          'subject':'Quant',
           'relative_path':name,
           'progress':0.0,
           'current_page':0,
@@ -58,17 +60,19 @@ class _LibraryPageState extends State<LibraryPage> {
         rethrow;
       }
       refresh();
+      if(mounted){
+        final rows=await load();
+        final added=rows.where((b)=>b['relative_path']==name);
+        if(added.isNotEmpty&&mounted)await editBook(added.first);
+      }
     }catch(e){error(e);}
   }
 
-  Future<void> openBook(String relativePath) async {
-    try{
-      final safeName=p.basename(relativePath);
-      final file=File(p.join((await folder()).path,safeName));
-      if(!await file.exists())throw StateError('The imported file is missing. Import it again or restore a backup.');
-      final result=await OpenFilex.open(file.path);
-      if(result.type!=ResultType.done)error(result.message);
-    }catch(e){error(e);}
+  Future<void> openBook(Map<String,Object?> book) async {
+    await Navigator.of(context).push(MaterialPageRoute<void>(
+      builder:(_)=>BookReader(book:book),
+    ));
+    refresh();
   }
 
   Future<void> editBook(Map<String,Object?> book) async {
@@ -87,7 +91,13 @@ class _LibraryPageState extends State<LibraryPage> {
           TextFormField(controller:title,decoration:const InputDecoration(labelText:'Title'),
             validator:(v)=>(v??'').trim().isEmpty?'Enter a title':null),
           TextField(controller:author,decoration:const InputDecoration(labelText:'Author (optional)')),
-          TextField(controller:subject,decoration:const InputDecoration(labelText:'Subject / category (optional)')),
+          DropdownButtonFormField<String>(
+            value: readingCategories.contains(subject.text)?subject.text:null,
+            decoration:const InputDecoration(labelText:'Reading category'),
+            items:[for(final category in readingCategories) DropdownMenuItem(value:category,child:Text(category))],
+            onChanged:(v){if(v!=null)subject.text=v;},
+          ),
+          TextField(controller:subject,decoration:const InputDecoration(labelText:'Category (custom categories allowed)')),
           TextFormField(controller:totalPages,keyboardType:TextInputType.number,
             decoration:const InputDecoration(labelText:'Total pages (optional)'),
             validator:(v){if((v??'').trim().isEmpty)return null;final n=int.tryParse(v!);return n==null||n<1?'Enter a positive page count':null;},
@@ -250,7 +260,7 @@ class _LibraryPageState extends State<LibraryPage> {
                 Card(
                   child: InkWell(
                     borderRadius: BorderRadius.circular(18),
-                    onTap: () => openBook(book['relative_path'] as String),
+                    onTap: () => openBook(book),
                     child: Padding(
                       padding: const EdgeInsets.fromLTRB(14, 13, 8, 13),
                       child: Column(
@@ -289,7 +299,7 @@ class _LibraryPageState extends State<LibraryPage> {
                                 tooltip: 'Book actions',
                                 onSelected: (v) {
                                   if (v == 'edit') editBook(book);
-                                  if (v == 'open') openBook(book['relative_path'] as String);
+                                  if (v == 'open') openBook(book);
                                   if (v == 'remove') removeBook(book);
                                 },
                                 itemBuilder: (_) => const [
