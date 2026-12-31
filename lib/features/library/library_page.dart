@@ -110,7 +110,7 @@ class _LibraryPageState extends State<LibraryPage> {
             }),
           const SizedBox(height:8),
           Text('Reading progress: ${(progress*100).round()}%'),
-          Slider(value:progress.clamp(0.0,1.0),onChanged:(v){
+          Slider(value:progress.clamp(0.0,1.0).toDouble(),onChanged:(v){
             set(()=>progress=v);
             final total=int.tryParse(totalPages.text);
             if(total!=null&&total>0)currentPage.text=(v*total).round().toString();
