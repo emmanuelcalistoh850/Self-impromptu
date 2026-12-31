@@ -42,7 +42,7 @@ No additional package dependencies were introduced. The activity chart is render
 
 ## Verification status
 
-Unit tests were added for completion-rate calculations and zero-record categories. They have not yet been executed in a Flutter environment. An Android build, visual check on the target phone, populated-database reconciliation and performance test are still required before this phase can be signed off.
+Unit tests were added for completion-rate calculations and zero-record categories. A GitHub Actions workflow now runs Flutter analysis and tests on pushes and pull requests. No completed workflow run is visible yet, so test execution is not confirmed. The repository currently does not contain an Android platform scaffold; an APK build, visual check on the target phone, populated-database reconciliation and performance test are still required before this phase can be signed off.
 
 ## Acceptance checklist
 
