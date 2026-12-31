@@ -44,3 +44,38 @@
 - Test every route, back action, quick action, empty state, loading state and error state.
 - Confirm the visual hierarchy and navy/red identity on Home and all module screens.
 - UI acceptance is not complete until inspected on a physical Android device.
+
+## Shared workspace components
+
+Screen-level consistency is implemented in `lib/core/widgets/app_widgets.dart`:
+- `AppPageHeader`: module identity, short purpose statement and icon.
+- `AppSectionHeader`: consistent section titles and optional actions.
+- `AppMetricCard`: compact summary metric with semantic icon and accent.
+- `AppStatusChip`: compact status indicator with semantic colours.
+- `AppEmptyState`: explains what is missing and offers the next useful action.
+- `AppLoadingState` and `AppErrorState`: keep loading, failure and empty data visually distinct.
+
+Use the shared components rather than re-creating module-specific headers, metric tiles, empty states or retry buttons. A module must not use a blank message where a useful action is available.
+
+## Workspace page pattern
+
+1. Shared page header with the module purpose.
+2. One or two compact metrics that answer the most useful question for that module.
+3. A clearly titled primary work area with its main action.
+4. Readable content cards with a stable title, supporting metadata and contextual actions.
+5. Purposeful empty, loading and retry states.
+6. Preserve the existing data workflow and offline persistence. UI refactoring must not change repository or database semantics without a separate migration review.
+
+## Responsive and accessibility rules
+
+- Design around a 360 px logical width first; verify 400 px and larger screens.
+- At text scaling of 1.3–1.5, titles and actions must wrap or scroll rather than overflow.
+- Never put a long title, status chip and action menu in an unconstrained row.
+- Keep primary touch targets close to or above 48 logical pixels.
+- Use Wrap or flexible layout for status metadata that can grow.
+- Ensure progress is accompanied by readable numeric context.
+- Maintain semantic colour meaning in both light and dark themes; never communicate status by colour alone.
+
+## Current UI delivery note
+
+The first shared-workspace refresh applies the new page pattern to Study, Habits, Fitness, Reading Library, Projects, Goals and Journal. The Analytics, Reminders, Backup/Restore and deeper detail/edit routes require a separate review. Physical-device review remains mandatory; automated widget tests do not replace visual inspection on the target Android phone.
