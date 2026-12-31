@@ -95,13 +95,21 @@ class _HabitsPageState extends State<HabitsPage> {
     )));
     if(result==true){
       try{
-        await (await AppDatabase.instance.database).insert('habits',{
-          'title':title.text.trim(),
-          'frequency':'daily',
-          'target_days_per_week':target,
-          if(existing!=null)'id':existing['id'],
-          'archived':0,
-        },conflictAlgorithm:existing==null?ConflictAlgorithm.abort:ConflictAlgorithm.replace);
+        final db=await AppDatabase.instance.database;
+        if(existing==null){
+          await db.insert('habits',{
+            'title':title.text.trim(),
+            'frequency':'daily',
+            'target_days_per_week':target,
+            'archived':0,
+          });
+        }else{
+          // UPDATE preserves the existing habit_logs rows and streak history.
+          await db.update('habits',{
+            'title':title.text.trim(),
+            'target_days_per_week':target,
+          },where:'id=?',whereArgs:[existing['id']]);
+        }
         refresh();
       }catch(e){error(e);}
     }
