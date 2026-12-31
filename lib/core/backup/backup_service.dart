@@ -39,8 +39,8 @@ class _ValidatedBackup {
 }
 
 class BackupService {
-  BackupService._();
-  static final instance=BackupService._();
+  BackupService();
+  static final instance=BackupService();
 
   static const String formatName='self-impromptu-backup';
   static const int formatVersion=1;
@@ -155,7 +155,26 @@ class BackupService {
     if(compressed<=0||compressed>maximumArchiveBytes)throw StateError('Backup file must be between 1 byte and 256 MB.');
 
     final bytes=await file.readAsBytes();
-    final archive=ZipDecoder().decodeBytes(bytes,verify:true,maxSize:maximumExpandedBytes);
+    var declaredEntries=0;
+    var declaredExpandedBytes=0;
+    final archive=ZipDecoder().decodeBytes(
+      bytes,
+      verify:true,
+      callback:(entry){
+        if(!entry.isFile)return;
+        declaredEntries++;
+        if(declaredEntries>maximumFileCount+2){
+          throw StateError('Backup contains too many entries.');
+        }
+        if(entry.size<0||entry.size>maximumSingleFileBytes){
+          throw StateError('Backup entry exceeds the file-size limit.');
+        }
+        declaredExpandedBytes+=entry.size;
+        if(declaredExpandedBytes>maximumExpandedBytes){
+          throw StateError('Backup expands beyond the 512 MB safety limit.');
+        }
+      },
+    );
     if(archive.files.length>maximumFileCount+2)throw StateError('Backup contains too many entries.');
 
     final extracted=<String,List<int>>{};
@@ -171,7 +190,6 @@ class BackupService {
       if(extracted.containsKey(name))throw StateError('Backup contains duplicate entries.');
       if(entry.size<0||entry.size>maximumSingleFileBytes)throw StateError('Backup entry exceeds the file-size limit.');
       final content=entry.content;
-      if(content is! List<int>)throw StateError('Backup entry could not be decoded.');
       if(content.length!=entry.size)throw StateError('Backup entry size is inconsistent.');
       expandedBytes+=content.length;
       if(expandedBytes>maximumExpandedBytes)throw StateError('Backup expands beyond the 512 MB safety limit.');
@@ -375,7 +393,6 @@ class BackupService {
         throw StateError('Restore failed: $error. Automatic rollback also failed: $rollbackError. A safety backup was kept at ${safetyBackup.path}.');
       }
       throw StateError('Restore failed and the previous data was recovered. Safety backup: ${safetyBackup.path}. Cause: $error');
-    }
     }finally{
       if(await work.exists())await work.delete(recursive:true);
       if(await stagedLibrary.exists())await stagedLibrary.delete(recursive:true);
