@@ -1,0 +1,40 @@
+import 'package:sqflite/sqflite.dart';
+import 'package:path/path.dart' as p;
+
+class AppDatabase {
+  AppDatabase._();
+  static final instance = AppDatabase._();
+  Future<Database>? _opening;
+
+  Future<Database> get database => _opening ??= _open().catchError((Object e) {
+    _opening = null;
+    throw e;
+  });
+
+  Future<Database> _open() async {
+    final path = p.join(await getDatabasesPath(), 'self_impromptu.db');
+    return openDatabase(path, version: 1,
+      onConfigure: (db) async { await db.execute('PRAGMA foreign_keys = ON'); },
+      onCreate: (db, version) async {
+        for (final sql in schema) { await db.execute(sql); }
+      },
+    );
+  }
+
+  static const schema = <String>[
+    'CREATE TABLE study_sessions (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, subject TEXT NOT NULL DEFAULT "", starts_at TEXT NOT NULL, ends_at TEXT NOT NULL, status TEXT NOT NULL DEFAULT "planned")',
+    'CREATE TABLE books (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, format TEXT NOT NULL, relative_path TEXT NOT NULL, progress REAL NOT NULL DEFAULT 0 CHECK(progress >= 0 AND progress <= 1))',
+    'CREATE TABLE habits (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, frequency TEXT NOT NULL DEFAULT "daily", archived INTEGER NOT NULL DEFAULT 0)',
+    'CREATE TABLE habit_logs (id INTEGER PRIMARY KEY AUTOINCREMENT, habit_id INTEGER NOT NULL REFERENCES habits(id) ON DELETE CASCADE, date TEXT NOT NULL, completed INTEGER NOT NULL DEFAULT 1, UNIQUE(habit_id,date))',
+    'CREATE TABLE workouts (id INTEGER PRIMARY KEY AUTOINCREMENT, date TEXT NOT NULL, activity TEXT NOT NULL, duration_minutes INTEGER NOT NULL CHECK(duration_minutes >= 0), notes TEXT)',
+    'CREATE TABLE sleep_logs (id INTEGER PRIMARY KEY AUTOINCREMENT, start_at TEXT NOT NULL, end_at TEXT NOT NULL, notes TEXT)',
+    'CREATE TABLE projects (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, status TEXT NOT NULL DEFAULT "active")',
+    'CREATE TABLE tasks (id INTEGER PRIMARY KEY AUTOINCREMENT, project_id INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE, title TEXT NOT NULL, due_at TEXT, status TEXT NOT NULL DEFAULT "open")',
+    'CREATE TABLE work_logs (id INTEGER PRIMARY KEY AUTOINCREMENT, project_id INTEGER NOT NULL REFERENCES projects(id) ON DELETE CASCADE, start_at TEXT NOT NULL, end_at TEXT)',
+    'CREATE TABLE goals (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, target_date TEXT, status TEXT NOT NULL DEFAULT "active")',
+    'CREATE TABLE journal (id INTEGER PRIMARY KEY AUTOINCREMENT, date TEXT NOT NULL, content TEXT NOT NULL)',
+    'CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)',
+    'CREATE INDEX idx_study_start ON study_sessions(starts_at)',
+    'CREATE INDEX idx_tasks_project ON tasks(project_id)',
+  ];
+}
