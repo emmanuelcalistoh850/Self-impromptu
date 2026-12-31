@@ -155,26 +155,7 @@ class BackupService {
     if(compressed<=0||compressed>maximumArchiveBytes)throw StateError('Backup file must be between 1 byte and 256 MB.');
 
     final bytes=await file.readAsBytes();
-    var declaredEntries=0;
-    var declaredExpandedBytes=0;
-    final archive=ZipDecoder().decodeBytes(
-      bytes,
-      verify:true,
-      callback:(entry){
-        if(!entry.isFile)return;
-        declaredEntries++;
-        if(declaredEntries>maximumFileCount+2){
-          throw StateError('Backup contains too many entries.');
-        }
-        if(entry.size<0||entry.size>maximumSingleFileBytes){
-          throw StateError('Backup entry exceeds the file-size limit.');
-        }
-        declaredExpandedBytes+=entry.size;
-        if(declaredExpandedBytes>maximumExpandedBytes){
-          throw StateError('Backup expands beyond the 512 MB safety limit.');
-        }
-      },
-    );
+    final archive=ZipDecoder().decodeBytes(bytes,verify:true);
     if(archive.files.length>maximumFileCount+2)throw StateError('Backup contains too many entries.');
 
     final extracted=<String,List<int>>{};
