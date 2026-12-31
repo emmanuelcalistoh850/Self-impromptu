@@ -22,10 +22,10 @@ class _FitnessPageState extends State<FitnessPage> {
     (await AppDatabase.instance.database).query('workouts', orderBy:'date DESC, id DESC');
   void refresh() { if(mounted) setState(() => logs=load()); }
   void error(Object e) { if(mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Could not save: $e'))); }
-  Future<void> addWorkout() async {
-    String activity = activities.first;
-    String minutes = '30', notes = '';
-    DateTime date = selected;
+  Future<void> addWorkout({Map<String,Object?>? existing}) async {
+    String activity = existing?['activity'] as String? ?? activities.first;
+    String minutes = '${existing?['duration_minutes'] ?? 30}', notes = existing?['notes'] as String? ?? '';
+    DateTime date = existing == null ? selected : DateTime.parse(existing['date'] as String);
     final key = GlobalKey<FormState>();
     final result = await showDialog<bool>(context:context, builder:(ctx) =>
       StatefulBuilder(builder:(ctx, update) => AlertDialog(
@@ -41,8 +41,27 @@ class _FitnessPageState extends State<FitnessPage> {
           FilledButton(onPressed:(){if(key.currentState!.validate()) Navigator.pop(ctx,true);},child:const Text('Save'))],
       )));
     if(result!=true) return;
-    try { await (await AppDatabase.instance.database).insert('workouts',{'date':dayKey(date),'activity':activity,'duration_minutes':int.parse(minutes),'notes':notes}); refresh(); } catch(e) { error(e); }
+    try {
+      final db=await AppDatabase.instance.database;
+      final values={'date':dayKey(date),'activity':activity,'duration_minutes':int.parse(minutes),'notes':notes};
+      if(existing==null){await db.insert('workouts',values);}else{await db.update('workouts',values,where:'id=?',whereArgs:[existing['id']]);}
+      refresh();
+    } catch(e) { error(e); }
   }
+  Future<void> deleteWorkout(int id) async {
+    final ok=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(
+      title:const Text('Delete workout?'),
+      content:const Text('This removes the workout record from your history.'),
+      actions:[
+        TextButton(onPressed:()=>Navigator.pop(ctx,false),child:const Text('Cancel')),
+        FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('Delete')),
+      ],
+    ));
+    if(ok!=true)return;
+    try{await (await AppDatabase.instance.database).delete('workouts',where:'id=?',whereArgs:[id]);refresh();}
+    catch(e){error(e);}
+  }
+
   Future<void> sleep() async {
     final now=DateTime.now();
     DateTime start=now.subtract(const Duration(hours:8)), end=now;
@@ -84,7 +103,15 @@ class _FitnessPageState extends State<FitnessPage> {
       ]),
       const Padding(padding:EdgeInsets.all(12),child:Text('Workout history',style:TextStyle(fontSize:20,fontWeight:FontWeight.bold))),
       if(data.isEmpty) const Text('No workouts recorded yet.'),
-      for(final r in data) Card(child:ListTile(title:Text(r['activity'] as String),subtitle:Text("${r['date']} · ${r['duration_minutes']} min\n${r['notes']??''}"))),
+      for(final r in data) Card(child:ListTile(
+        title:Text(r['activity'] as String),
+        subtitle:Text("${r['date']} · ${r['duration_minutes']} min\n${r['notes']??''}"),
+        isThreeLine:(r['notes'] as String? ?? '').isNotEmpty,
+        trailing:PopupMenuButton<String>(onSelected:(v){if(v=='edit')addWorkout(existing:r);if(v=='delete')deleteWorkout(r['id'] as int);},itemBuilder:(_)=>const [
+          PopupMenuItem(value:'edit',child:Text('Edit')),
+          PopupMenuItem(value:'delete',child:Text('Delete')),
+        ]),
+      )),
     ]);
   });
 }
