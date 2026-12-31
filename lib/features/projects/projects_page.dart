@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+
+import '../../core/widgets/app_widgets.dart';
 import 'project_repository.dart';
 import '../../core/notifications/notification_service.dart';
 
@@ -19,25 +21,158 @@ class _ProjectsPageState extends State<ProjectsPage> {
     try{await repo.createProject(data['title']!,data['notes']??'');refresh();}catch(e){if(mounted)showError(context,e);}
   }
   @override
-  Widget build(BuildContext context)=>Column(children:[
-    Padding(padding:const EdgeInsets.all(12),child:FilledButton.icon(onPressed:add,icon:const Icon(Icons.add),label:const Text('New project'))),
-    Expanded(child:FutureBuilder<List<Map<String,Object?>>>(future:rows,builder:(ctx,s){
-      if(s.hasError)return Center(child:TextButton(onPressed:refresh,child:const Text('Retry')));
-      if(!s.hasData)return const Center(child:CircularProgressIndicator());
-      if(s.data!.isEmpty)return const Center(child:Text('No projects yet.'));
-      return ListView(padding:const EdgeInsets.all(12),children:[
-        for(final p in s.data!) Card(child:ListTile(
-          title:Text(p['title'] as String),
-          subtitle:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-            Text("${p['status']} · ${p['completed']}/${p['total']} tasks · ${p['overdue']} overdue"),
-            Text("Tracked: ${(p['tracked_minutes'] as num? ?? 0).toInt()~/60}h ${(p['tracked_minutes'] as num? ?? 0).toInt()%60}m"),
-            LinearProgressIndicator(value:(p['total'] as int)==0?0:(p['completed'] as int)/(p['total'] as int)),
-          ]),
-          onTap:()async{await Navigator.of(context).push(MaterialPageRoute(builder:(_)=>ProjectDetail(project:p)));refresh();},
-        )),
-      ]);
-    })),
-  ]);
+  Widget build(BuildContext context) {
+    return FutureBuilder<List<Map<String,Object?>>>(
+      future: rows,
+      builder: (ctx, snapshot) {
+        if (snapshot.hasError) {
+          return AppErrorState(
+            message: 'Projects could not be loaded. Your saved tasks are unchanged.',
+            onRetry: refresh,
+          );
+        }
+        if (!snapshot.hasData) return const AppLoadingState();
+        final data = snapshot.data!;
+        final active = data.where((p) =>
+            p['status'] != 'completed' && p['status'] != 'archived').length;
+        final overdue = data.fold<int>(
+          0, (sum, p) => sum + ((p['overdue'] as num?)?.toInt() ?? 0),
+        );
+        final tracked = data.fold<int>(
+          0, (sum, p) => sum + ((p['tracked_minutes'] as num?)?.toInt() ?? 0),
+        );
+        return ListView(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
+          children: [
+            const AppPageHeader(
+              eyebrow: 'PLAN & DELIVER',
+              title: 'Projects',
+              subtitle: 'Break important work into tasks and track time spent.',
+              icon: Icons.work_outline_rounded,
+            ),
+            const SizedBox(height: 14),
+            Row(
+              children: [
+                Expanded(
+                  child: AppMetricCard(
+                    label: 'Active projects',
+                    value: '$active',
+                    icon: Icons.folder_open_outlined,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: AppMetricCard(
+                    label: 'Overdue tasks',
+                    value: '$overdue',
+                    icon: Icons.warning_amber_rounded,
+                    accent: Theme.of(context).colorScheme.error,
+                  ),
+                ),
+              ],
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(3, 3, 3, 13),
+              child: Text(
+                'Total tracked time: ${tracked ~/ 60}h ${tracked % 60}m',
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ),
+            AppSectionHeader(
+              title: 'Your projects',
+              subtitle: '${data.length} projects saved on this device',
+              action: FilledButton.icon(
+                onPressed: add,
+                icon: const Icon(Icons.add_rounded, size: 18),
+                label: const Text('New'),
+              ),
+            ),
+            const SizedBox(height: 9),
+            if (data.isEmpty)
+              AppEmptyState(
+                icon: Icons.work_outline_rounded,
+                title: 'No projects yet',
+                message: 'Create a project, add tasks and keep your progress in one place.',
+                actionLabel: 'Create project',
+                onAction: () => add(),
+              ),
+            for (final p in data)
+              Builder(builder: (context) {
+                final total = (p['total'] as num? ?? 0).toInt();
+                final completed = (p['completed'] as num? ?? 0).toInt();
+                final overdueCount = (p['overdue'] as num? ?? 0).toInt();
+                final trackedMinutes = (p['tracked_minutes'] as num? ?? 0).toInt();
+                final status = p['status'] as String? ?? 'active';
+                final progress = total == 0 ? 0.0 : completed / total;
+                return Card(
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(18),
+                    onTap: () async {
+                      await Navigator.of(context).push(MaterialPageRoute(
+                        builder: (_) => ProjectDetail(project: p),
+                      ));
+                      refresh();
+                    },
+                    child: Padding(
+                      padding: const EdgeInsets.all(15),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(p['title'] as String,
+                                    style: Theme.of(context).textTheme.titleMedium),
+                              ),
+                              AppStatusChip(label: status, status: status),
+                              const SizedBox(width: 5),
+                              const Icon(Icons.chevron_right_rounded),
+                            ],
+                          ),
+                          const SizedBox(height: 9),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  '$completed of $total tasks complete',
+                                  style: Theme.of(context).textTheme.bodySmall,
+                                ),
+                              ),
+                              if (overdueCount > 0)
+                                AppStatusChip(
+                                  label: '$overdueCount overdue',
+                                  status: 'overdue',
+                                ),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(8),
+                            child: LinearProgressIndicator(value: progress, minHeight: 7),
+                          ),
+                          const SizedBox(height: 9),
+                          Row(
+                            children: [
+                              Icon(Icons.timer_outlined, size: 16,
+                                  color: Theme.of(context).colorScheme.onSurfaceVariant),
+                              const SizedBox(width: 5),
+                              Text(
+                                'Tracked: ${trackedMinutes ~/ 60}h ${trackedMinutes % 60}m',
+                                style: Theme.of(context).textTheme.bodySmall,
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                );
+              }),
+          ],
+        );
+      },
+    );
+  }
 }
 
 void showError(BuildContext context,Object e)=>ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('$e')));
