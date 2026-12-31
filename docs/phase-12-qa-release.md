@@ -46,10 +46,10 @@ Run this matrix on the target Samsung Android phone. Repeat offline cases with a
 | Sleep | Create/edit/delete overnight sleep; set quality | Valid intervals persist and recovery summary recalculates |
 | Habits | Create/rename/archive habit and change weekly target | History and streaks remain intact |
 | Projects | Create project, add/edit tasks, change status/deadline | Board, overdue count and project tracked time update |
-| Project timer | Start timer, restart, stop | One timer survives restart and duration is correct |
+| Project timer | Start a timer with task/language/description tags, restart, stop | One timer survives restart and duration is correct |
 | Goals | Create/edit goal and milestones | Goal metadata and progress persist |
 | Journal | Create/edit/delete entry and ratings | Ratings persist or clear independently |
-| Analytics | Compare 7/30/90/365-day totals with records | Period totals reconcile |
+| Analytics | Compare preset and custom-range analytics totals with records | Period totals reconcile |
 | CSV | Export and open in spreadsheet application | Headers, escaping and numeric values are correct |
 | Notifications | Allow permission and send test notification | Android displays the test |
 | Notification denial | Deny permission and enable a reminder | App explains permission requirement; no crash |
