@@ -1,0 +1,344 @@
+import 'package:flutter/material.dart';
+import '../../core/analytics/analytics_repository.dart';
+
+class AnalyticsPage extends StatefulWidget {
+  const AnalyticsPage({super.key});
+
+  @override
+  State<AnalyticsPage> createState() => _AnalyticsPageState();
+}
+
+class _AnalyticsPageState extends State<AnalyticsPage> {
+  final repository = AnalyticsRepository();
+  int periodDays = 7;
+  late Future<AnalyticsReport> report;
+
+  @override
+  void initState() {
+    super.initState();
+    report = repository.load(days: periodDays);
+  }
+
+  void reload() {
+    setState(() => report = repository.load(days: periodDays));
+  }
+
+  void changePeriod(int value) {
+    if (value == periodDays) return;
+    setState(() {
+      periodDays = value;
+      report = repository.load(days: value);
+    });
+  }
+
+  String duration(int minutes) {
+    if (minutes <= 0) return '0 min';
+    final hours = minutes ~/ 60;
+    final remainder = minutes % 60;
+    return hours == 0 ? '$remainder min' : '${hours}h ${remainder}m';
+  }
+
+  String percent(double value) => '${(value * 100).round()}%';
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<AnalyticsReport>(
+    future: report,
+    builder: (context, snapshot) {
+      if (snapshot.hasError) {
+        return Center(child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            const Icon(Icons.analytics_outlined, size: 42),
+            const SizedBox(height: 12),
+            const Text('Analytics could not be loaded.'),
+            const SizedBox(height: 8),
+            TextButton.icon(onPressed: reload,
+              icon: const Icon(Icons.refresh), label: const Text('Try again')),
+          ]),
+        ));
+      }
+      if (!snapshot.hasData) {
+        return const Center(child: CircularProgressIndicator());
+      }
+      final data = snapshot.data!;
+      return RefreshIndicator(
+        onRefresh: () async {
+          reload();
+          await report;
+        },
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.all(16),
+          children: [
+            Text('Your activity at a glance',
+              style: Theme.of(context).textTheme.headlineSmall),
+            const SizedBox(height: 4),
+            Text('Records from the selected period, calculated from this device.'),
+            const SizedBox(height: 16),
+            Wrap(spacing: 8, children: [
+              ChoiceChip(label: const Text('7 days'), selected: periodDays == 7,
+                onSelected: (_) => changePeriod(7)),
+              ChoiceChip(label: const Text('30 days'), selected: periodDays == 30,
+                onSelected: (_) => changePeriod(30)),
+            ]),
+            const SizedBox(height: 8),
+            _ActivityChart(days: data.daily, formatDuration: duration),
+            const SizedBox(height: 8),
+            Text('Activity totals · last $periodDays days',
+              style: Theme.of(context).textTheme.titleMedium),
+            const SizedBox(height: 8),
+            GridView.count(
+              crossAxisCount: 2,
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              childAspectRatio: 1.7,
+              mainAxisSpacing: 8,
+              crossAxisSpacing: 8,
+              children: [
+                _MetricCard(title: 'Study time',
+                  value: duration(data.studyMinutes),
+                  subtitle: 'Completed study sessions',
+                  icon: Icons.school_outlined),
+                _MetricCard(title: 'Programming',
+                  value: duration(data.codingMinutes),
+                  subtitle: 'Stopped project timers',
+                  icon: Icons.code),
+                _MetricCard(title: 'Exercise',
+                  value: duration(data.workoutMinutes),
+                  subtitle: 'Logged workout duration',
+                  icon: Icons.fitness_center),
+                _MetricCard(title: 'Average sleep',
+                  value: data.averageSleepMinutes == 0
+                    ? '—' : duration(data.averageSleepMinutes),
+                  subtitle: 'Per recorded sleep entry',
+                  icon: Icons.bedtime_outlined),
+              ],
+            ),
+            const SizedBox(height: 20),
+            Text('Consistency and progress',
+              style: Theme.of(context).textTheme.titleLarge),
+            const SizedBox(height: 8),
+            _ProgressCard(
+              title: 'Habit check-ins',
+              value: data.habitCompletionRate,
+              detail: '${data.habitsCompleted} completed of ${data.habitChecks} recorded check-ins',
+              emptyText: 'No habit check-ins recorded in this period.',
+            ),
+            _ProgressCard(
+              title: 'Reading progress',
+              value: data.averageBookProgress,
+              detail: '${data.completedBooks} completed of ${data.totalBooks} books · average progress',
+              emptyText: 'Import books and update reading progress to see this metric.',
+              hasData: data.totalBooks > 0,
+            ),
+            _ProgressCard(
+              title: 'Goal milestones',
+              value: data.milestoneCompletionRate,
+              detail: '${data.completedMilestones} completed of ${data.totalMilestones} milestones · all-time',
+              emptyText: 'Add milestones to your goals to track progress.',
+              hasData: data.totalMilestones > 0,
+            ),
+            _ProgressCard(
+              title: 'Task completion',
+              value: data.taskCompletionRate,
+              detail: '${data.completedTasks} completed of ${data.totalTasks} tasks · all-time',
+              emptyText: 'Create project tasks to see completion progress.',
+              hasData: data.totalTasks > 0,
+            ),
+            const SizedBox(height: 16),
+            Text('Long-term overview',
+              style: Theme.of(context).textTheme.titleLarge),
+            const SizedBox(height: 8),
+            Card(child: Column(children: [
+              _SummaryRow(label: 'Goals completed',
+                value: '${data.completedGoals} / ${data.totalGoals}'),
+              const Divider(height: 1),
+              _SummaryRow(label: 'Active projects',
+                value: '${data.activeProjects}'),
+              const Divider(height: 1),
+              _SummaryRow(label: 'Completed projects',
+                value: '${data.completedProjects}'),
+              const Divider(height: 1),
+              _SummaryRow(label: 'Books in library',
+                value: '${data.totalBooks}'),
+              const Divider(height: 1),
+              _SummaryRow(label: 'Journal entries · selected period',
+                value: '${data.journalEntries}'),
+            ])),
+            const SizedBox(height: 12),
+            Text(
+              'Metric notes: habit percentage uses saved check-ins only; days without a check-in are not treated as failures. Sleep average uses valid recorded sleep entries ending within the selected period. Goals, milestones, books and project totals are all-time figures. Coding time includes stopped timers only; a currently running timer is excluded.',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+            const SizedBox(height: 24),
+          ],
+        ),
+      );
+    },
+  );
+}
+
+class _MetricCard extends StatelessWidget {
+  final String title;
+  final String value;
+  final String subtitle;
+  final IconData icon;
+
+  const _MetricCard({
+    required this.title,
+    required this.value,
+    required this.subtitle,
+    required this.icon,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Card(child: Padding(
+      padding: const EdgeInsets.all(12),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+          Row(children: [
+            Icon(icon, size: 18, color: colors.primary),
+            const SizedBox(width: 6),
+            Expanded(child: Text(title, maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.labelLarge)),
+          ]),
+          Text(value, maxLines: 1, overflow: TextOverflow.ellipsis,
+            style: Theme.of(context).textTheme.titleLarge?.copyWith(
+              fontWeight: FontWeight.bold)),
+          Text(subtitle, maxLines: 2, overflow: TextOverflow.ellipsis,
+            style: Theme.of(context).textTheme.bodySmall),
+        ],
+      ),
+    ));
+  }
+}
+
+class _ProgressCard extends StatelessWidget {
+  final String title;
+  final double value;
+  final String detail;
+  final String emptyText;
+  final bool hasData;
+
+  const _ProgressCard({
+    required this.title,
+    required this.value,
+    required this.detail,
+    required this.emptyText,
+    this.hasData = true,
+  });
+
+  @override
+  Widget build(BuildContext context) => Card(child: Padding(
+    padding: const EdgeInsets.all(14),
+    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Row(children: [
+        Expanded(child: Text(title,
+          style: Theme.of(context).textTheme.titleMedium)),
+        Text(hasData ? '${(value * 100).round()}%' : '—',
+          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+            fontWeight: FontWeight.bold)),
+      ]),
+      const SizedBox(height: 10),
+      LinearProgressIndicator(value: hasData ? value.clamp(0.0, 1.0) : 0),
+      const SizedBox(height: 8),
+      Text(hasData ? detail : emptyText,
+        style: Theme.of(context).textTheme.bodySmall),
+    ]),
+  ));
+}
+
+class _SummaryRow extends StatelessWidget {
+  final String label;
+  final String value;
+  const _SummaryRow({required this.label, required this.value});
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+    child: Row(children: [
+      Expanded(child: Text(label)),
+      Text(value, style: const TextStyle(fontWeight: FontWeight.w600)),
+    ]),
+  );
+}
+
+class _ActivityChart extends StatelessWidget {
+  final List<DailyAnalytics> days;
+  final String Function(int) formatDuration;
+
+  const _ActivityChart({required this.days, required this.formatDuration});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final maxValue = days.fold<int>(0, (max, day) {
+      final value = [day.studyMinutes, day.codingMinutes, day.workoutMinutes]
+          .fold<int>(0, (a, b) => a > b ? a : b);
+      return value > max ? value : max;
+    });
+    final scale = maxValue == 0 ? 1 : maxValue;
+    const weekday = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+    Widget legend(Color color, String label) => Row(mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(width: 9, height: 9,
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
+        const SizedBox(width: 5),
+        Text(label, style: Theme.of(context).textTheme.bodySmall),
+      ]);
+
+    return Card(child: Padding(
+      padding: const EdgeInsets.fromLTRB(12, 14, 12, 12),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text('Daily activity',
+          style: Theme.of(context).textTheme.titleMedium),
+        const SizedBox(height: 4),
+        Text('Minutes logged per day',
+          style: Theme.of(context).textTheme.bodySmall),
+        const SizedBox(height: 14),
+        SizedBox(height: 150, child: Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [for (final day in days)
+            Expanded(child: Column(mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                Expanded(child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    _bar(day.studyMinutes, scale, colors.primary),
+                    const SizedBox(width: 2),
+                    _bar(day.codingMinutes, scale, colors.secondary),
+                    const SizedBox(width: 2),
+                    _bar(day.workoutMinutes, scale, colors.tertiary),
+                  ],
+                )),
+                const SizedBox(height: 7),
+                Text(weekday[day.date.weekday - 1],
+                  style: Theme.of(context).textTheme.labelSmall),
+              ],
+            )),
+          ],
+        )),
+        const SizedBox(height: 12),
+        Wrap(spacing: 12, runSpacing: 6, children: [
+          legend(colors.primary, 'Study'),
+          legend(colors.secondary, 'Programming'),
+          legend(colors.tertiary, 'Exercise'),
+        ]),
+      ]),
+    ));
+  }
+
+  Widget _bar(int value, int maxValue, Color color) => Container(
+    width: 6,
+    height: value == 0 ? 2 : (value / maxValue * 112).clamp(2.0, 112.0),
+    decoration: BoxDecoration(
+      color: color,
+      borderRadius: const BorderRadius.vertical(top: Radius.circular(3)),
+    ),
+  );
+}
