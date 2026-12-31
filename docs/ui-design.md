@@ -78,4 +78,4 @@ Use the shared components rather than re-creating module-specific headers, metri
 
 ## Current UI delivery note
 
-The first shared-workspace refresh applies the new page pattern to Study, Habits, Fitness, Reading Library, Projects, Goals and Journal. The Analytics, Reminders, Backup/Restore and deeper detail/edit routes require a separate review. Physical-device review remains mandatory; automated widget tests do not replace visual inspection on the target Android phone.
+The shared-workspace pattern now applies to Study, Habits, Fitness, Reading Library, Projects (including board, time, notes and task detail), Goals (including milestone detail), Journal, Analytics, Reminders, and Backup/Restore. Edit dialogs and end-to-end device workflows still require a separate usability pass. Physical-device review remains mandatory; automated widget tests do not replace visual inspection on the target Android phone.
