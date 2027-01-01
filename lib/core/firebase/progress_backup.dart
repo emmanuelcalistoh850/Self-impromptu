@@ -45,7 +45,10 @@ class ProgressBackup {
     });
   }
 
+  static int _generation = 0;
+
   static Future<void> disableAutomatic(String uid) async {
+    _generation++;
     final file = await _stateFile(uid);
     if (await file.exists()) await file.delete();
   }
@@ -66,6 +69,7 @@ class ProgressBackup {
   }
 
   static Future<void> _upload({required bool automatic}) async {
+    final generation = _generation;
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) throw StateError('Sign in first.');
     final data = await _capture();
@@ -101,7 +105,9 @@ class ProgressBackup {
     transaction.set(root, {'latestSnapshot': snapshot.id,
       'updatedAt': FieldValue.serverTimestamp()}, SetOptions(merge: true));
     });
-    await _saveState(user.uid, snapshot.id, hash);
+    if (generation == _generation && FirebaseAuth.instance.currentUser?.uid == user.uid) {
+      await _saveState(user.uid, snapshot.id, hash);
+    }
   }
 
   /// Replaces local records after explicit confirmation by the caller.
