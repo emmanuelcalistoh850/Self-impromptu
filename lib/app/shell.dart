@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../core/database/dashboard_repository.dart';
 import '../core/theme/app_theme.dart';
+import '../features/account/account_page.dart';
+import '../core/update/update_service.dart';
 import '../features/analytics/analytics_page.dart';
 import '../features/backup/backup_restore_page.dart';
 import '../features/fitness/fitness_page.dart';
@@ -29,11 +31,14 @@ class _AppShellState extends State<AppShell> {
     super.initState();
     pages = List<Widget?>.filled(5, null);
     pages[0] = _Home(onNavigate: select);
+    WidgetsBinding.instance.addPostFrameCallback((_){if(mounted)UpdateService.check(context);});
   }
 
   void select(int index) {
     setState(() {
       selected = index;
+      // Reload the planner when returning from the library.
+      if (index == 1) pages[index] = null;
       pages[index] ??= switch (index) {
         1 => const StudyPage(),
         2 => const ProjectsPage(),
@@ -77,6 +82,11 @@ class _AppShellState extends State<AppShell> {
           ],
         ),
         actions: [
+          if (selected == 0)
+            IconButton(tooltip: 'Account', icon: const Icon(Icons.account_circle_outlined),
+              onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AccountPage()))),
+          if (selected == 0)
+            IconButton(tooltip: 'Check for updates', onPressed: () => UpdateService.check(context, manual: true), icon: const Icon(Icons.system_update_alt)),
           if (selected == 0)
             IconButton(
               tooltip: 'More modules',

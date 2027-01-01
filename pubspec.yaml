@@ -1,24 +1,31 @@
 name: self_impromptu
 description: Offline personal productivity app by WilK Tech.
 publish_to: none
-version: 0.1.0+1
+version: 0.2.0+2
 environment:
   sdk: '>=3.10.0 <4.0.0'
 dependencies:
+  firebase_core: ^4.0.0
+  firebase_auth: ^6.0.0
+  cloud_firestore: ^6.0.0
   flutter:
     sdk: flutter
   sqflite: ^2.4.2
   path: ^1.9.1
   file_picker: ^8.1.7
   path_provider: ^2.1.5
-  open_filex: ^4.6.0
+  pdfx: ^2.9.2
+  epubx: ^4.0.0
+  html: ^0.15.6
   cross_file: ^0.3.5+5
   share_plus: ^12.0.2
   flutter_local_notifications: ^23.2.0
   flutter_timezone: ^5.1.1
   timezone: ^0.11.2
-  archive: ^4.8.3
+  archive: ^3.6.1
   crypto: ^3.0.8
+  package_info_plus: ^8.3.1
+  url_launcher: ^6.3.2
 dev_dependencies:
   flutter_test:
     sdk: flutter

@@ -1,0 +1,56 @@
+# Self Impromptu — project takeover
+
+## Start here
+Read this document, README.md, pubspec.yaml, lib/main.dart, lib/app/shell.dart, lib/core/database/app_database.dart and lib/core/firebase/ before changing code. Inspect the current branch, open PR and latest Actions results; this is a dated handover, not proof of a deployed release.
+
+## Product
+Self Impromptu by WilK Tech is an offline-first Flutter Android productivity app. The owner works primarily from an Android phone and mobile data. Prefer simple, robust, low-cost solutions, GitHub Actions builds and clear step-by-step instructions. Preserve navy/red branding and existing modules. Complete planned features before adding new modules.
+
+## Repository and delivery
+- Repository: https://github.com/emmanuelcalistoh850/Self-impromptu
+- Working branch: feature/reading-timetable; PR #15: https://github.com/emmanuelcalistoh850/Self-impromptu/pull/15
+- Check PR head and CI afresh. Do not assume a green check means a signed release or device test passed.
+- Do not uninstall the user's existing app or clear its data. Android updates require the same application ID and signing certificate and a higher version code. Verify signing secrets and release workflow before promising in-place updates.
+- Release workflow requires ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD. Never commit private keys or passwords. Debug-to-release signing may require a backup and migration; do not instruct uninstall without a verified export and user approval.
+
+## Existing architecture
+Flutter/Dart, SQLite via sqflite, app documents library for imported books. Main entry initializes Firebase and notifications with local fallback. AppShell provides navigation. AppDatabase schema version 7; migrations in app_database.dart. BackupService creates validated local ZIP backups containing database and library files; restore creates a safety backup. Do not break existing schema migrations or local backups.
+
+## Features and decisions
+Study, library, fitness, habits, sleep, projects, goals, journal, analytics and reminders. Library supports internal PDF/EPUB reading and saved progress. Eight default categories: Quant, Civil Engineering, Language, Religious Books, Science, History, Geography, Sexuality. Only nonempty categories enter the rotating 10-page/day timetable. EPUB locations are text chunks, not publisher page numbers.
+
+## Firebase and cloud status
+Project self-impromptu-wilktech; Android package com.wilktech.self_impromptu. Client options are in lib/core/firebase/firebase_options.dart. User enabled email/password Auth and Firestore and reported publishing account-scoped rules; rules are also tracked in firestore.rules (repository file is not a deployment). Account UI is in lib/features/account/account_page.dart. ProgressBackup in lib/core/firebase/progress_backup.dart implements manual snapshot upload and restore of SQLite tables. Imported book binaries are NOT included. Snapshot restore replaces local tables after confirmation and a local safety backup. Verify book references on another device; do not claim book files are restored. Foreground automatic backup foundation has now been added (see below); full bidirectional synchronization is not implemented.
+
+## Next work
+1. Inspect current code and CI. Foreground automatic backup checks every minute and on resume, after a manual backup or restore establishes a local baseline. It compares snapshot hashes and checks the cloud revision in a transaction. A changed cloud revision blocks automatic upload. Verify this implementation on device; no guaranteed background execution. Keep manual restore explicit.
+2. Add per-account ownership and revision/conflict detection; do not silently overwrite divergent device changes. Test offline edits, reconnect, concurrent devices, sign-out and account switching. Snapshot uploads must not claim success before server acknowledgement.
+3. Decide book binary backup separately with the owner; Firebase Storage may require billing. Keep local export available; do not enable paid services without approval.
+4. Verify Flutter analyze/tests and Android build; test on device with a noncritical account and a verified local backup. Configure permanent signing, verify release workflow and update compatibility before merging/publishing.
+5. Update this handover with actual commits, tests, known limitations and next steps after each phase.
+
+## Operating instructions for a new chat
+Read this file and inspect PR #15 and its latest CI. Ask for missing access or user action only when necessary. Work progressively on the existing branch; do not claim untested features work. Never expose credentials or request private signing keys in chat. Preserve local data and ask before destructive operations or paid changes.
+
+## Latest implementation checkpoint
+- Account screen exposes manual backup/restore and foreground automatic backup status. Automatic backup requires an initial manual backup or restore; it is not a bidirectional merge. On sign-out the local automatic baseline is removed.
+- Cloud snapshots are limited to 6 MB of serialized records. Book binaries are excluded. Automatic backup only runs while the app is active; Android may suspend it. A conflict requires an explicit user decision; manual upload can replace the latest cloud pointer.
+- Pending: review account switching, restore concurrency, local backup retention and conflict UX; test offline/reconnect and two-device cases. No device validation or signed release yet. Check latest Actions for the current head, not an earlier commit.
+- Keep this file current with the exact head, test results and next task before handing over.
+
+## Recovery verification checkpoint
+- Added a guard to prevent overlapping cloud upload and restore, and an account identity check before local replacement. Account screen now displays StateError messages. These changes are not device-tested.
+- The local safety backup closes SQLite and may take time for large libraries; test concurrent local writes and recovery before release. Restore replaces records, not book binaries. Do not test against the only copy of valuable data.
+- Latest inspected CI run at the time of this note: https://github.com/emmanuelcalistoh850/Self-impromptu/actions/runs/53114770336 (in progress for commit 4b139251; later commits require their own checks).
+- Next: inspect latest CI, fix failures, validate backup/restore on a test account and device, then address book recovery and signed release. Automatic backup is foreground only and requires a manual baseline.
+
+## Device test build checkpoint
+- CI run 53114812793 passed analysis and tests at cb7777e5. This is not an Android build or device test.
+- build-apk.yml now also triggers on PRs to main, producing a debug APK artifact if successful. Check latest run for the current head. Debug APKs from different runners may have different signing keys; do not assume they can update the installed app. Do not uninstall or clear data to bypass a signature error.
+- Next: verify Android build, download artifact on phone, confirm signing compatibility and backup before installation; test account and cloud restore using noncritical data. Production signing and book-file recovery remain pending.
+
+## Update delivery phase
+- Existing UpdateService checks the public GitHub latest release at app startup and via the home toolbar. It opens the release APK in the external browser after confirmation; it is not silent installation or background updating. Version comparison uses the three numeric version components, so increment the version in pubspec.yaml for each release.
+- Added .github/workflows/publish-release.yml: manually dispatched signed APK build and GitHub Release publication. It requires repository secrets ANDROID_KEYSTORE_BASE64, ANDROID_STORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD. The version input must match pubspec.yaml and the tag must not already exist. Workflow needs to be on the default branch before dispatch from GitHub UI. The release build includes Internet permission.
+- Before first release, establish and securely back up a persistent Android signing keystore; configure the four secrets privately. Never commit the keystore or passwords. Keep the same application ID and signing key for all future releases. The current debug APK may have a different signing key, so it cannot be assumed to update in place. Back up data before any migration; do not uninstall to bypass a conflict.
+- Release workflow is not yet validated on a device or with signing secrets. Next: merge reviewed changes, configure signing, run first signed release, test install and subsequent higher-version update on a test device, verify data retention and cloud recovery. No automatic release is published on every commit; release publication is an explicit action. Android requires user approval for sideloaded updates.
