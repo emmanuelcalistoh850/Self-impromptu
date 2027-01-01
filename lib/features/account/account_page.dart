@@ -33,6 +33,8 @@ class _AccountPageState extends State<AccountPage> {
       await action(FirebaseAuth.instance);
     } on FirebaseAuthException catch (e) {
       if (mounted) setState(() => message = e.message ?? e.code);
+    } on StateError catch (e) {
+      if (mounted) setState(() => message = e.message.toString());
     } catch (_) {
       if (mounted) setState(() => message = 'Account service unavailable. Check your connection and try again.');
     } finally {
