@@ -1,6 +1,9 @@
 name: Publish signed Android release
 
 on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/publish-release.yml']
   workflow_dispatch:
     inputs:
       version:
@@ -119,7 +122,7 @@ jobs:
           STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          RELEASE_VERSION: ${{ inputs.version }}
+          RELEASE_VERSION: ${{ inputs.version || '0.2.0' }}
         run: |
           test -n "$KEYSTORE_BASE64" && test -n "$STORE_PASSWORD" && test -n "$KEY_PASSWORD" && test -n "$KEY_ALIAS" || { echo "Release signing secrets are required"; exit 1; }
           python3 - <<'PY'
@@ -161,7 +164,7 @@ jobs:
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
-          RELEASE_VERSION: ${{ inputs.version }}
+          RELEASE_VERSION: ${{ inputs.version || '0.2.0' }}
         run: |
           cp build/app/outputs/flutter-apk/app-release.apk "Self-Impromptu-v${RELEASE_VERSION}.apk"
           gh release create "v${RELEASE_VERSION}" "Self-Impromptu-v${RELEASE_VERSION}.apk" --target "$GITHUB_SHA" --title "Self Impromptu v${RELEASE_VERSION}" --notes "Signed Android release."
