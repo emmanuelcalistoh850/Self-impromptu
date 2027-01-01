@@ -1,10 +1,17 @@
 import 'package:flutter/material.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'core/firebase/firebase_options.dart';
 import 'core/theme/app_theme.dart';
 import 'core/notifications/notification_service.dart';
 import 'app/shell.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  try {
+    await Firebase.initializeApp(options: androidFirebaseOptions);
+  } catch (error) {
+    debugPrint('Firebase initialisation skipped: $error');
+  }
   try {
     await NotificationService.instance.initialize();
     await NotificationService.instance.syncAll();
