@@ -1,4 +1,8 @@
 import 'dart:convert';
+import 'dart:io';
+import 'package:path_provider/path_provider.dart';
+import 'package:path/path.dart' as p;
+import 'package:crypto/crypto.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../database/app_database.dart';
@@ -12,17 +16,54 @@ class ProgressBackup {
     'goals', 'milestones', 'journal', 'settings',
   ];
 
-  static Future<void> upload() async {
-    final user = FirebaseAuth.instance.currentUser;
-    if (user == null) throw StateError('Sign in first.');
+  static Future<File> _stateFile(String uid) async {
+    final dir = await getApplicationDocumentsDirectory();
+    return File(p.join(dir.path, 'cloud-sync-${sha256.convert(utf8.encode(uid))}.json'));
+  }
+
+  static Future<Map<String, dynamic>?> _state(String uid) async {
+    try {
+      final file = await _stateFile(uid);
+      if (!await file.exists()) return null;
+      return jsonDecode(await file.readAsString()) as Map<String, dynamic>;
+    } catch (_) { return null; }
+  }
+
+  static Future<void> _saveState(String uid, String revision, String hash) async {
+    final file = await _stateFile(uid);
+    await file.writeAsString(jsonEncode({'revision': revision, 'hash': hash}), flush: true);
+  }
+
+  static Future<String> _capture() async {
     final db = await AppDatabase.instance.database;
-    final data = await db.transaction((txn) async {
+    return db.transaction((txn) async {
       final rows = <String, Object?>{};
       for (final table in tables) {
-        rows[table] = await txn.query(table);
+        rows[table] = await txn.query(table, orderBy: table == 'settings' ? 'key' : 'id');
       }
       return jsonEncode({'schema': AppDatabase.schemaVersion, 'tables': rows});
     });
+  }
+
+  static bool _uploading = false;
+
+  /// Only sync after an explicit initial upload or restore on this device.
+  /// A changed cloud revision stops automatic uploads until the user resolves it.
+  static Future<void> upload({bool automatic = false}) async {
+    if (_uploading) return;
+    _uploading = true;
+    try {
+      await _upload(automatic: automatic);
+    } finally { _uploading = false; }
+  }
+
+  static Future<void> _upload({required bool automatic}) async {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) throw StateError('Sign in first.');
+    final data = await _capture();
+    final hash = sha256.convert(utf8.encode(data)).toString();
+    final state = await _state(user.uid);
+    if (automatic && (state == null || state['hash'] == hash)) return;
     // Firestore documents have a 1 MiB limit. Use bounded UTF-8 chunks.
     final bytes = utf8.encode(data);
     if (bytes.length > 8 * 1024 * 1024) {
@@ -30,23 +71,29 @@ class ProgressBackup {
     }
     final root = FirebaseFirestore.instance.collection('users').doc(user.uid);
     final snapshot = root.collection('snapshots').doc();
-    final batch = FirebaseFirestore.instance.batch();
+    final expected = state?['revision'];
+    await FirebaseFirestore.instance.runTransaction((transaction) async {
+      final current = await transaction.get(root);
+      if (automatic && current.data()?['latestSnapshot'] != expected) {
+        throw StateError('Cloud progress changed on another device. Open Account to resolve the conflict.');
+      }
     const chunkSize = 240000;
     var count = 0;
     for (var i = 0; i < bytes.length; i += chunkSize) {
       final end = i + chunkSize < bytes.length ? i + chunkSize : bytes.length;
-      batch.set(snapshot.collection('chunks').doc(count.toString()), {
+      transaction.set(snapshot.collection('chunks').doc(count.toString()), {
         'data': base64Encode(bytes.sublist(i, end)),
       });
       count++;
     }
-    batch.set(snapshot, {
+    transaction.set(snapshot, {
       'schema': AppDatabase.schemaVersion, 'chunks': count,
       'createdAt': FieldValue.serverTimestamp(),
     });
-    batch.set(root, {'latestSnapshot': snapshot.id,
+    transaction.set(root, {'latestSnapshot': snapshot.id,
       'updatedAt': FieldValue.serverTimestamp()}, SetOptions(merge: true));
-    await batch.commit().timeout(const Duration(seconds: 30));
+    });
+    await _saveState(user.uid, snapshot.id, hash);
   }
 
   /// Replaces local records after explicit confirmation by the caller.
