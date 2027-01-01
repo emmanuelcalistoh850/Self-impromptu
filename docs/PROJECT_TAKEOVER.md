@@ -43,3 +43,8 @@ Read this file and inspect PR #15 and its latest CI. Ask for missing access or u
 - The local safety backup closes SQLite and may take time for large libraries; test concurrent local writes and recovery before release. Restore replaces records, not book binaries. Do not test against the only copy of valuable data.
 - Latest inspected CI run at the time of this note: https://github.com/emmanuelcalistoh850/Self-impromptu/actions/runs/53114770336 (in progress for commit 4b139251; later commits require their own checks).
 - Next: inspect latest CI, fix failures, validate backup/restore on a test account and device, then address book recovery and signed release. Automatic backup is foreground only and requires a manual baseline.
+
+## Device test build checkpoint
+- CI run 53114812793 passed analysis and tests at cb7777e5. This is not an Android build or device test.
+- build-apk.yml now also triggers on PRs to main, producing a debug APK artifact if successful. Check latest run for the current head. Debug APKs from different runners may have different signing keys; do not assume they can update the installed app. Do not uninstall or clear data to bypass a signature error.
+- Next: verify Android build, download artifact on phone, confirm signing compatibility and backup before installation; test account and cloud restore using noncritical data. Production signing and book-file recovery remain pending.
