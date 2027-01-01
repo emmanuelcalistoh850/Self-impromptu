@@ -54,10 +54,15 @@ class ProgressBackup {
   }
 
   static bool _uploading = false;
+  static bool _restoring = false;
 
   /// Only sync after an explicit initial upload or restore on this device.
   /// A changed cloud revision stops automatic uploads until the user resolves it.
   static Future<void> upload({bool automatic = false}) async {
+    if (_restoring) {
+      if (automatic) return;
+      throw StateError('A restore is in progress.');
+    }
     if (_uploading) {
       if (automatic) return;
       throw StateError('A backup is already running. Try again shortly.');
@@ -113,6 +118,14 @@ class ProgressBackup {
   /// Replaces local records after explicit confirmation by the caller.
   /// Book files are not included; retain only records whose files exist locally.
   static Future<void> restore() async {
+    if (_restoring || _uploading) throw StateError('Backup or restore already in progress.');
+    _restoring = true;
+    try {
+      await _restore();
+    } finally { _restoring = false; }
+  }
+
+  static Future<void> _restore() async {
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) throw StateError('Sign in first.');
     final root = FirebaseFirestore.instance.collection('users').doc(user.uid);
@@ -143,6 +156,7 @@ class ProgressBackup {
     }
     // Keep a full local backup before any replacement.
     await BackupService.instance.createBackup();
+    if (FirebaseAuth.instance.currentUser?.uid != user.uid) throw StateError('Account changed. Restore cancelled.');
     final db = await AppDatabase.instance.database;
     await db.transaction((txn) async {
       for (final table in tables.reversed) {
