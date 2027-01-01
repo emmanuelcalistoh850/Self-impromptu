@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import '../../core/firebase/progress_backup.dart';
+import '../../core/firebase/auto_backup.dart';
 
 class AccountPage extends StatefulWidget {
   const AccountPage({super.key});
@@ -101,12 +102,17 @@ class _AccountPageState extends State<AccountPage> {
             if (user != null) ...[
               Text('Signed in: ${user.email ?? "Account"}', style: Theme.of(context).textTheme.titleLarge),
               const SizedBox(height: 12),
-              const Text('Cloud snapshots include progress records, not imported book files.'),
+              const Text('Cloud snapshots include progress records, not imported book files. Back up or restore once to enable automatic foreground backups.'),
+              ValueListenableBuilder<String>(valueListenable: AutoBackup.instance.status, builder: (_, value, __) => Text(value)),
               const SizedBox(height: 12),
               FilledButton(onPressed: busy ? null : () => cloudAction(false), child: const Text('Back up to cloud')),
               OutlinedButton(onPressed: busy ? null : () => cloudAction(true), child: const Text('Restore from cloud')),
               const SizedBox(height: 16),
-              OutlinedButton(onPressed: busy ? null : () => run((a) => a.signOut()), child: const Text('Sign out')),
+              OutlinedButton(onPressed: busy ? null : () => run((a) async {
+                final uid = a.currentUser?.uid;
+                if (uid != null) await ProgressBackup.disableAutomatic(uid);
+                await a.signOut();
+              }), child: const Text('Sign out')),
             ] else ...[
               Text(register ? 'Create account' : 'Sign in', style: Theme.of(context).textTheme.headlineSmall),
               const SizedBox(height: 16),
