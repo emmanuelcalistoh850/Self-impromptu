@@ -1,0 +1,33 @@
+# Self Impromptu — project takeover
+
+## Start here
+Read this document, README.md, pubspec.yaml, lib/main.dart, lib/app/shell.dart, lib/core/database/app_database.dart and lib/core/firebase/ before changing code. Inspect the current branch, open PR and latest Actions results; this is a dated handover, not proof of a deployed release.
+
+## Product
+Self Impromptu by WilK Tech is an offline-first Flutter Android productivity app. The owner works primarily from an Android phone and mobile data. Prefer simple, robust, low-cost solutions, GitHub Actions builds and clear step-by-step instructions. Preserve navy/red branding and existing modules. Complete planned features before adding new modules.
+
+## Repository and delivery
+- Repository: https://github.com/emmanuelcalistoh850/Self-impromptu
+- Working branch: feature/reading-timetable; PR #15: https://github.com/emmanuelcalistoh850/Self-impromptu/pull/15
+- Check PR head and CI afresh. Do not assume a green check means a signed release or device test passed.
+- Do not uninstall the user's existing app or clear its data. Android updates require the same application ID and signing certificate and a higher version code. Verify signing secrets and release workflow before promising in-place updates.
+- Release workflow requires ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD. Never commit private keys or passwords. Debug-to-release signing may require a backup and migration; do not instruct uninstall without a verified export and user approval.
+
+## Existing architecture
+Flutter/Dart, SQLite via sqflite, app documents library for imported books. Main entry initializes Firebase and notifications with local fallback. AppShell provides navigation. AppDatabase schema version 7; migrations in app_database.dart. BackupService creates validated local ZIP backups containing database and library files; restore creates a safety backup. Do not break existing schema migrations or local backups.
+
+## Features and decisions
+Study, library, fitness, habits, sleep, projects, goals, journal, analytics and reminders. Library supports internal PDF/EPUB reading and saved progress. Eight default categories: Quant, Civil Engineering, Language, Religious Books, Science, History, Geography, Sexuality. Only nonempty categories enter the rotating 10-page/day timetable. EPUB locations are text chunks, not publisher page numbers.
+
+## Firebase and cloud status
+Project self-impromptu-wilktech; Android package com.wilktech.self_impromptu. Client options are in lib/core/firebase/firebase_options.dart. User enabled email/password Auth and Firestore and reported publishing account-scoped rules; rules are also tracked in firestore.rules (repository file is not a deployment). Account UI is in lib/features/account/account_page.dart. ProgressBackup in lib/core/firebase/progress_backup.dart implements manual snapshot upload and restore of SQLite tables. Imported book binaries are NOT included. Snapshot restore replaces local tables after confirmation and a local safety backup. Verify book references on another device; do not claim book files are restored. No automatic synchronization or conflict resolution is implemented at this point.
+
+## Next work
+1. Inspect current code and CI, then implement safe opt-in automatic backup, with persisted dirty state, retries and connectivity recovery. Never upload an empty/new installation over an existing cloud snapshot. Keep manual restore explicit.
+2. Add per-account ownership and revision/conflict detection; do not silently overwrite divergent device changes. Test offline edits, reconnect, concurrent devices, sign-out and account switching. Snapshot uploads must not claim success before server acknowledgement.
+3. Decide book binary backup separately with the owner; Firebase Storage may require billing. Keep local export available; do not enable paid services without approval.
+4. Verify Flutter analyze/tests and Android build; test on device with a noncritical account and a verified local backup. Configure permanent signing, verify release workflow and update compatibility before merging/publishing.
+5. Update this handover with actual commits, tests, known limitations and next steps after each phase.
+
+## Operating instructions for a new chat
+Read this file and inspect PR #15 and its latest CI. Ask for missing access or user action only when necessary. Work progressively on the existing branch; do not claim untested features work. Never expose credentials or request private signing keys in chat. Preserve local data and ask before destructive operations or paid changes.
