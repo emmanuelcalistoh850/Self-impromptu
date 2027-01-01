@@ -45,6 +45,11 @@ class ProgressBackup {
     });
   }
 
+  static Future<void> disableAutomatic(String uid) async {
+    final file = await _stateFile(uid);
+    if (await file.exists()) await file.delete();
+  }
+
   static bool _uploading = false;
 
   /// Only sync after an explicit initial upload or restore on this device.
@@ -66,8 +71,8 @@ class ProgressBackup {
     if (automatic && (state == null || state['hash'] == hash)) return;
     // Firestore documents have a 1 MiB limit. Use bounded UTF-8 chunks.
     final bytes = utf8.encode(data);
-    if (bytes.length > 8 * 1024 * 1024) {
-      throw StateError('Progress exceeds the 8 MB cloud snapshot limit.');
+    if (bytes.length > 6 * 1024 * 1024) {
+      throw StateError('Progress exceeds the 6 MB cloud snapshot limit.');
     }
     final root = FirebaseFirestore.instance.collection('users').doc(user.uid);
     final snapshot = root.collection('snapshots').doc();
@@ -118,7 +123,7 @@ class ProgressBackup {
         .get(const GetOptions(source: Source.server))).data()?['data'];
       if (chunk is! String) throw StateError('Incomplete snapshot.');
       bytes.addAll(base64Decode(chunk));
-      if (bytes.length > 8 * 1024 * 1024) throw StateError('Snapshot too large.');
+      if (bytes.length > 6 * 1024 * 1024) throw StateError('Snapshot too large.');
     }
     final payload = jsonDecode(utf8.decode(bytes));
     if (payload is! Map || payload['schema'] != AppDatabase.schemaVersion ||
@@ -141,5 +146,7 @@ class ProgressBackup {
         }
       }
     });
+    final hash = sha256.convert(utf8.encode(await _capture())).toString();
+    await _saveState(user.uid, id, hash);
   }
 }
