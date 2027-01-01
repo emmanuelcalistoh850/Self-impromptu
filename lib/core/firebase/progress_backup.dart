@@ -55,7 +55,10 @@ class ProgressBackup {
   /// Only sync after an explicit initial upload or restore on this device.
   /// A changed cloud revision stops automatic uploads until the user resolves it.
   static Future<void> upload({bool automatic = false}) async {
-    if (_uploading) return;
+    if (_uploading) {
+      if (automatic) return;
+      throw StateError('A backup is already running. Try again shortly.');
+    }
     _uploading = true;
     try {
       await _upload(automatic: automatic);
