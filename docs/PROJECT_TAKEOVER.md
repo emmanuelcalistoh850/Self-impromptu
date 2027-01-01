@@ -37,3 +37,9 @@ Read this file and inspect PR #15 and its latest CI. Ask for missing access or u
 - Cloud snapshots are limited to 6 MB of serialized records. Book binaries are excluded. Automatic backup only runs while the app is active; Android may suspend it. A conflict requires an explicit user decision; manual upload can replace the latest cloud pointer.
 - Pending: review account switching, restore concurrency, local backup retention and conflict UX; test offline/reconnect and two-device cases. No device validation or signed release yet. Check latest Actions for the current head, not an earlier commit.
 - Keep this file current with the exact head, test results and next task before handing over.
+
+## Recovery verification checkpoint
+- Added a guard to prevent overlapping cloud upload and restore, and an account identity check before local replacement. Account screen now displays StateError messages. These changes are not device-tested.
+- The local safety backup closes SQLite and may take time for large libraries; test concurrent local writes and recovery before release. Restore replaces records, not book binaries. Do not test against the only copy of valuable data.
+- Latest inspected CI run at the time of this note: https://github.com/emmanuelcalistoh850/Self-impromptu/actions/runs/53114770336 (in progress for commit 4b139251; later commits require their own checks).
+- Next: inspect latest CI, fix failures, validate backup/restore on a test account and device, then address book recovery and signed release. Automatic backup is foreground only and requires a manual baseline.
