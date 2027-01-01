@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
+import '../../core/firebase/progress_backup.dart';
 
 class AccountPage extends StatefulWidget {
   const AccountPage({super.key});
@@ -53,6 +54,26 @@ class _AccountPageState extends State<AccountPage> {
     });
   }
 
+  Future<void> cloudAction(bool restore) async {
+    final confirmed = await showDialog<bool>(context: context, builder: (context) => AlertDialog(
+      title: Text(restore ? 'Restore cloud progress?' : 'Back up progress?'),
+      content: Text(restore
+        ? 'This replaces local records with the cloud snapshot. A local safety backup is created first. Book files are not included; restore them separately.'
+        : 'Upload this device’s progress to this account? This replaces the latest cloud snapshot. Book files are not included.'),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+        FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Continue')),
+      ],
+    ));
+    if (confirmed != true || !mounted) return;
+    await run((auth) async {
+      if (restore) { await ProgressBackup.restore(); } else { await ProgressBackup.upload(); }
+      if (mounted) setState(() => message = restore
+        ? 'Progress restored. Restart the app to refresh all screens.'
+        : 'Cloud snapshot uploaded.');
+    });
+  }
+
   Future<void> reset() async {
     if (email.text.trim().isEmpty) {
       setState(() => message = 'Enter your email first.');
@@ -80,7 +101,10 @@ class _AccountPageState extends State<AccountPage> {
             if (user != null) ...[
               Text('Signed in: ${user.email ?? "Account"}', style: Theme.of(context).textTheme.titleLarge),
               const SizedBox(height: 12),
-              const Text('Your local progress remains on this device. Cloud synchronization is not yet enabled.'),
+              const Text('Cloud snapshots include progress records, not imported book files.'),
+              const SizedBox(height: 12),
+              FilledButton(onPressed: busy ? null : () => cloudAction(false), child: const Text('Back up to cloud')),
+              OutlinedButton(onPressed: busy ? null : () => cloudAction(true), child: const Text('Restore from cloud')),
               const SizedBox(height: 16),
               OutlinedButton(onPressed: busy ? null : () => run((a) => a.signOut()), child: const Text('Sign out')),
             ] else ...[
