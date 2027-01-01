@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../core/database/dashboard_repository.dart';
 import '../core/theme/app_theme.dart';
+import '../features/account/account_page.dart';
 import '../core/update/update_service.dart';
 import '../features/analytics/analytics_page.dart';
 import '../features/backup/backup_restore_page.dart';
@@ -81,6 +82,9 @@ class _AppShellState extends State<AppShell> {
           ],
         ),
         actions: [
+          if (selected == 0)
+            IconButton(tooltip: 'Account', icon: const Icon(Icons.account_circle_outlined),
+              onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AccountPage()))),
           if (selected == 0)
             IconButton(tooltip: 'Check for updates', onPressed: () => UpdateService.check(context, manual: true), icon: const Icon(Icons.system_update_alt)),
           if (selected == 0)
