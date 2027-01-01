@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'core/firebase/firebase_options.dart';
+import 'core/firebase/auto_backup.dart';
 import 'core/theme/app_theme.dart';
 import 'core/notifications/notification_service.dart';
 import 'app/shell.dart';
@@ -18,6 +19,7 @@ Future<void> main() async {
   } catch (error) {
     debugPrint('Notification initialisation skipped: $error');
   }
+  AutoBackup.instance.start();
   runApp(const SelfImpromptuApp());
 }
 
