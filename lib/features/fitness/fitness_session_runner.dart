@@ -37,10 +37,10 @@ class _FitnessSessionRunnerState extends State<FitnessSessionRunner>{
     if(mounted)setState(()=>sessionId=id);
   }
   Future<void> _start()async{
-    await _run(()async{await _prepare();await repository.start(sessionId!);if(mounted)setState(()=>{status='in_progress',activeSince=DateTime.now()});});
+    await _run(()async{await _prepare();await repository.start(sessionId!);if(mounted)setState((){status='in_progress';activeSince=DateTime.now();});});
   }
-  Future<void> _pause()async=>_run(()async{await repository.pause(sessionId!);if(mounted)setState(()=>{elapsed+=DateTime.now().difference(activeSince!),activeSince=null,status='paused'});});
-  Future<void> _resume()async=>_run(()async{await repository.resume(sessionId!);if(mounted)setState(()=>{activeSince=DateTime.now(),status='in_progress'});});
+  Future<void> _pause()async=>_run(()async{await repository.pause(sessionId!);if(mounted)setState((){elapsed+=DateTime.now().difference(activeSince!);activeSince=null;status='paused';});});
+  Future<void> _resume()async=>_run(()async{await repository.resume(sessionId!);if(mounted)setState((){activeSince=DateTime.now();status='in_progress';});});
   Future<void> _saveExercise(int i)async{
     final e=widget.definition.exercises[i];
     await repository.logExercise(sessionId!,exerciseKey:e.exerciseKey,sequence:i,
