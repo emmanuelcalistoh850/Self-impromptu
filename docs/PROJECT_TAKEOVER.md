@@ -144,3 +144,23 @@ Next: inspect CI for current head; test filters and navigation on device. Wave 2
 - Initial CI run 53284619082 / Android build run 53284618995 failed analysis because the first notifier implementation called protected `notifyListeners` from a static method. Corrected by encapsulating the call in an instance method on the ChangeNotifier subclass (commit 3fa994e). Later runs were superseded by newer commits; check the latest PR head for final results.
 - Remaining validation: test PDF page count detection, PDF pinch/page navigation, EPUB swipe and resume, Archive/Study/timetable refresh, read-ahead carry-forward, app restart and offline use on Android. Do not publish a release until checks pass and version code is incremented.
 - Next module after Study: screen and implement the Exercise and Defence session. Audit existing fitness/session data first; avoid creating a parallel tracker if the existing workouts module can be extended.
+
+
+## Fitness & Exercise/Defence expansion — Wave 1 audit (2027-01-02)
+- Study PR #17 was squash-merged to main at `a69313e0bb6cfa5c25b7dcfa8d55af6eb0b7b7d6`. Latest PR head passed the GitHub Actions Android debug build. PDF/EPUB and timetable behaviour still require Android device validation.
+- Fitness audit: existing implementation is `lib/features/fitness/fitness_page.dart`; it already provides an editable seven-day plan, generic workout CRUD, sleep history and intensity/volume fields. It is not yet a structured 12-week training engine and does not have dated body measurements, test history or fitness-specific trend charts.
+- SQLite schema is v8. Existing workout/sleep/habit data must remain intact. Local ZIP backup archives the DB; cloud progress sync has an explicit table allowlist in `lib/core/firebase/progress_backup.dart`. Any future fitness tables must be added to cloud upload/restore and backup validation, not just SQLite.
+- Home and More currently open Fitness as a standalone route; preserve that navigation pattern unless a tested navigation improvement is justified.
+- Detailed requirements, proposed v9 schema, migration/sync rules, safety constraints, wave plan and acceptance criteria: `docs/fitness-module-plan.md`.
+- User-provided starting benchmark is 20 consecutive clean push-ups. Weekly body weight is user-entered; no future values or sample progress are to be seeded. Other measurements/benchmarks remain empty until recorded.
+- Wave 1 plan is documentation only; no Fitness application code or database schema has been changed yet. Next: implement Wave 2 versioned programme definitions and exercise catalogue, then session execution. Do not claim Android device validation until performed.
+
+
+## Fitness Wave 2 — programme engine and exercise library (in progress, 2027-01-02)
+- Added `lib/features/fitness/training_program.dart`: versioned 12-week programme, phase boundaries, weekday schedule and phase-scaled exercise prescriptions. Targets are separate from actual results.
+- Added `lib/features/fitness/exercise_library.dart`: offline exercise form notes, setup, common mistakes, regression, progression and safety notes for every exercise in the programme.
+- Added `lib/features/fitness/training_program_card.dart` and exposed it in the existing Fitness screen. It previews the selected programme week, today's session, all seven days and exercise instructions.
+- The programme includes strength, isometrics, solo movement/conditioning, mobility and rest. It deliberately excludes dead hangs and door-frame hanging because the programme is no-equipment.
+- Added unit tests for phase boundaries, schedule mapping, progression and catalogue coverage.
+- No schema migration or new stored progress yet. The week selector is a preview only; it does not enrol the user, auto-advance weeks or mark sessions complete. Those behaviours belong to Wave 3 and require persisted session state.
+- CI is running against branch head after the first implementation commits. Do not merge until analysis, tests and Android build all pass; review any CI diagnostics and fix before proceeding.
