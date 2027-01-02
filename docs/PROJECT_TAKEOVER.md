@@ -123,3 +123,14 @@ Next: inspect CI for current head; test filters and navigation on device. Wave 2
 - Existing Archive-to-Study action and rotation-anchor reset remain in place. Enrolling a book does not delete or reset its reading progress.
 - Commit a6edf5b removes the online catalogue UI; commit 63bd9ea adds explicit category choice.
 - Testing remains outstanding: Flutter format/analyze/build and Android device import/open/offline/restart tests. No release APK has been published.
+
+
+## Release checkpoint — PR #16 merged (2027-01-02)
+- PR #16 was squash-merged into `main`; merge commit: `55d55fc6197a811da022aff63d7631ce11151131`.
+- The final PR head `95b3c302204cbbd72a9aa69c3e2a138d272a93a4` passed Flutter analysis, automated tests, and Android debug APK build in GitHub Actions. The schema v8 test was corrected before merge.
+- Version bumped to `0.2.1+3` for the next installable update. Existing GitHub release `v0.2.0` points to the earlier main commit and does not contain PR #16.
+- The signed release workflow is being run against the merged source. Use the existing persistent production signing identity; never replace or regenerate it for an update. Verify the resulting APK certificate and version code before installing over an existing copy.
+- The repository had two overlapping signed-release workflows. `.github/workflows/release-android.yml` no longer starts a second release on every main-branch push; tagged builds and manual dispatch remain. `.github/workflows/publish-release.yml` is the versioned signed release path.
+- UpdateService checks the public GitHub latest release and opens the release APK for user-approved installation; it is not silent installation. Android may request confirmation. A published release is required before the app can detect it.
+- The latest signed APK is not available until the release workflow completes and its GitHub Release asset is verified. Do not install the PR debug artifact over the production-signed app; it may have a different certificate.
+- Device checks still required: update installation over the existing app without uninstalling, preserve SQLite data, import/open PDF and EPUB offline, and verify account backup/restore. Do not clear app data.
