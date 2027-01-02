@@ -15,7 +15,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: android-release-${{ github.ref }}
+  group: android-publish-release-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
