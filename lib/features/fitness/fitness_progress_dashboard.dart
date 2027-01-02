@@ -4,6 +4,11 @@ import '../../core/database/app_database.dart';
 
 class FitnessProgressDashboard extends StatefulWidget {
   const FitnessProgressDashboard({super.key});
+  static String weekStartKey(DateTime date) {
+    final monday = DateTime(date.year, date.month, date.day)
+        .subtract(Duration(days: date.weekday - 1));
+    return '${monday.year.toString().padLeft(4,'0')}-${monday.month.toString().padLeft(2,'0')}-${monday.day.toString().padLeft(2,'0')}';
+  }
   @override
   State<FitnessProgressDashboard> createState() => _FitnessProgressDashboardState();
 }
@@ -28,14 +33,13 @@ class _FitnessProgressDashboardState extends State<FitnessProgressDashboard> {
     for (final row in workouts) {
       final date = DateTime.tryParse(row['date'] as String? ?? '');
       if (date == null) continue;
-      final monday = date.subtract(Duration(days: date.weekday - 1));
-      final key = '${monday.year.toString().padLeft(4,'0')}-${monday.month.toString().padLeft(2,'0')}-${monday.day.toString().padLeft(2,'0')}';
+      final key = FitnessProgressDashboard.weekStartKey(date);
       counts.putIfAbsent(key, () => <String>{}).add(row['date'] as String);
     }
     final consistency = <double>[];
     for (var i = 7; i >= 0; i--) {
       final d = week.subtract(Duration(days: 7 * i));
-      final key = '${d.year.toString().padLeft(4,'0')}-${d.month.toString().padLeft(2,'0')}-${d.day.toString().padLeft(2,'0')}';
+      final key = FitnessProgressDashboard.weekStartKey(d);
       consistency.add((counts[key]?.length ?? 0).toDouble());
     }
     List<_Point> points(String key) => benchmarks.where((r) => r['metric_key'] == key)
