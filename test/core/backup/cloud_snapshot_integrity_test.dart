@@ -16,7 +16,7 @@ void main() {
       ...AppDatabase.fitnessSessionsV9,
       ...AppDatabase.fitnessProgressV10,
     ].join('\\n');
-    final names = RegExp(r'CREATE TABLE (\\w+)').allMatches(sql)
+    final names = RegExp(r'CREATE TABLE (\w+)').allMatches(sql)
         .map((match) => match.group(1)!).toSet();
     expect(ProgressBackup.tables.toSet(), names);
     expect(ProgressBackup.tables.length, names.length);
