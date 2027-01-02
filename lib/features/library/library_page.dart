@@ -52,7 +52,7 @@ class _LibraryPageState extends State<LibraryPage> {
       for(final chapter in chapters){
         final text=html.parse(chapter.HtmlContent??'').body?.text.trim()??'';
         if(text.isNotEmpty){
-          final words=text.split(RegExp(r'\\s+'));
+          final words=text.split(RegExp(r'\s+'));
           count+=(words.length/350).ceil();
         }
         collect(chapter.SubChapters);
