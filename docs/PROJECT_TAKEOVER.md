@@ -154,3 +154,13 @@ Next: inspect CI for current head; test filters and navigation on device. Wave 2
 - Detailed requirements, proposed v9 schema, migration/sync rules, safety constraints, wave plan and acceptance criteria: `docs/fitness-module-plan.md`.
 - User-provided starting benchmark is 20 consecutive clean push-ups. Weekly body weight is user-entered; no future values or sample progress are to be seeded. Other measurements/benchmarks remain empty until recorded.
 - Wave 1 plan is documentation only; no Fitness application code or database schema has been changed yet. Next: implement Wave 2 versioned programme definitions and exercise catalogue, then session execution. Do not claim Android device validation until performed.
+
+
+## Fitness Wave 2 — programme engine and exercise library (in progress, 2027-01-02)
+- Added `lib/features/fitness/training_program.dart`: versioned 12-week programme, phase boundaries, weekday schedule and phase-scaled exercise prescriptions. Targets are separate from actual results.
+- Added `lib/features/fitness/exercise_library.dart`: offline exercise form notes, setup, common mistakes, regression, progression and safety notes for every exercise in the programme.
+- Added `lib/features/fitness/training_program_card.dart` and exposed it in the existing Fitness screen. It previews the selected programme week, today's session, all seven days and exercise instructions.
+- The programme includes strength, isometrics, solo movement/conditioning, mobility and rest. It deliberately excludes dead hangs and door-frame hanging because the programme is no-equipment.
+- Added unit tests for phase boundaries, schedule mapping, progression and catalogue coverage.
+- No schema migration or new stored progress yet. The week selector is a preview only; it does not enrol the user, auto-advance weeks or mark sessions complete. Those behaviours belong to Wave 3 and require persisted session state.
+- CI is running against branch head after the first implementation commits. Do not merge until analysis, tests and Android build all pass; review any CI diagnostics and fix before proceeding.
