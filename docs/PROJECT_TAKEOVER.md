@@ -104,3 +104,13 @@ Next: inspect CI for current head; test filters and navigation on device. Wave 2
 - Added Introductory Statistics 2e, Introductory Business Statistics 2e and Principles of Microeconomics 3e to the catalogue and publisher PDF download list. Total: 15 resources, 5 direct PDF candidates. Sources: OpenStax publisher PDFs; see edition terms and retain attribution. Download endpoints have not been tested on device.
 - Downloads go to Archive only, not Study. No book binaries were downloaded or bundled by this commit. No build/device validation yet. Existing 100 MB cap, duplicate limitation and publisher-only allowlist remain.
 - Next: expand engineering and market-behaviour titles; implement duplicate prevention and validate actual downloads before release.
+
+
+## Archive categorisation and timetable reset checkpoint (2027-01-02)
+- Archive import now asks the user to choose a category before selecting a PDF/EPUB. The chosen category is saved to `books.subject`; book metadata remains editable afterward.
+- Archive book cards now expose an explicit **Add to Study & reset timetable** action. Enrolling a book updates `books.in_study` and stores today's local date under `settings.study_rotation_start` in one SQLite transaction.
+- ReadingTimetable loads this rotation anchor and uses it as day zero, so the category rotation restarts when a book is added to Study. Existing progress, files and daily page target are preserved. Downloaded books remain Archive-only until the user explicitly enrols them.
+- Categories in the app currently include the original eight (Quant, Civil Engineering, Language, Religious Books, Science, History, Geography, Sexuality), plus Electrical Engineering and the later Life Skills and Manual Labour additions. Do not remove or silently rename categories without user approval.
+- Commits: a92125d (archive category selection + membership reset), 3e0f61e (timetable anchor), 98ed884 (visible enrolment action).
+- Validation: GitHub combined status currently reports no status checks for the latest commit; no Flutter build, analyzer run or Android device test has been completed. Test: import each file type, cancel category picker, verify category persisted, enrol/remove book, verify rotation restarts, preserve reading progress, and verify backups/sync.
+- Book collection: no actual PDF/EPUB binaries have yet been retrieved into this workspace or bundled. Search results and source URLs are not book files. A direct HTTP download attempt from this environment failed at DNS resolution; retry retrieval from a network-enabled environment before claiming books are collected. Do not package placeholder files or metadata as books.
