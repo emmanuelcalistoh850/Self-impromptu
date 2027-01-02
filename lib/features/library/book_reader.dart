@@ -6,6 +6,7 @@ import 'package:html/parser.dart' as html;
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import '../../core/database/app_database.dart';
+import 'book_progress_events.dart';
 
 /// Offline reader. PDF pages are detected from the document; EPUB positions
 /// are readable text sections and are not represented as printed page numbers.
@@ -87,6 +88,7 @@ class _BookReaderState extends State<BookReader> {
         'total_pages':count,
         'progress':count>0?position/count:0.0,
       },where:'id=?',whereArgs:[id]);
+      BookProgressEvents.notifyChanged();
     });
     return writes;
   }
