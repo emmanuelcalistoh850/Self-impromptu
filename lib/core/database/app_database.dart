@@ -2,7 +2,7 @@ import 'package:sqflite/sqflite.dart';
 import 'package:path/path.dart' as p;
 
 class AppDatabase {
-  static const int schemaVersion = 9;
+  static const int schemaVersion = 10;
   AppDatabase._();
   static final instance = AppDatabase._();
   Future<Database>? _opening;
@@ -25,6 +25,7 @@ class AppDatabase {
         if (oldVersion < 7) { for (final sql in programmingV7) { await db.execute(sql); } }
         if (oldVersion < 8) { for (final sql in studyArchiveV8) { await db.execute(sql); } }
         if (oldVersion < 9) { for (final sql in fitnessSessionsV9) { await db.execute(sql); } }
+        if (oldVersion < 10) { for (final sql in fitnessProgressV10) { await db.execute(sql); } }
       },
       onCreate: (db, version) async {
         for (final sql in schema) { await db.execute(sql); }
@@ -36,6 +37,7 @@ class AppDatabase {
         for (final sql in programmingV7) { await db.execute(sql); }
         for (final sql in studyArchiveV8) { await db.execute(sql); }
         for (final sql in fitnessSessionsV9) { await db.execute(sql); }
+        for (final sql in fitnessProgressV10) { await db.execute(sql); }
       },
     );
   }
@@ -88,6 +90,15 @@ class AppDatabase {
     "CREATE INDEX idx_fitness_sessions_date ON fitness_program_sessions(planned_date,status)",
     "CREATE TABLE fitness_exercise_logs (id INTEGER PRIMARY KEY AUTOINCREMENT, session_id INTEGER NOT NULL REFERENCES fitness_program_sessions(id) ON DELETE CASCADE, exercise_key TEXT NOT NULL, sequence INTEGER NOT NULL CHECK(sequence >= 0), actual_sets INTEGER CHECK(actual_sets IS NULL OR actual_sets BETWEEN 0 AND 100), actual_reps INTEGER CHECK(actual_reps IS NULL OR actual_reps BETWEEN 0 AND 10000), hold_seconds INTEGER CHECK(hold_seconds IS NULL OR hold_seconds BETWEEN 0 AND 86400), rounds INTEGER CHECK(rounds IS NULL OR rounds BETWEEN 0 AND 1000), duration_seconds INTEGER CHECK(duration_seconds IS NULL OR duration_seconds BETWEEN 0 AND 86400), effort INTEGER CHECK(effort IS NULL OR effort BETWEEN 1 AND 10), notes TEXT NOT NULL DEFAULT '')",
     "CREATE INDEX idx_fitness_exercise_session ON fitness_exercise_logs(session_id,sequence)",
+  ];
+
+  static const fitnessProgressV10 = <String>[
+    "CREATE TABLE fitness_measurements (id INTEGER PRIMARY KEY AUTOINCREMENT, measurement_key TEXT NOT NULL CHECK(measurement_key IN ('body_weight','waist')), recorded_date TEXT NOT NULL, week_start TEXT NOT NULL, value REAL NOT NULL CHECK(value > 0), unit TEXT NOT NULL CHECK(unit IN ('kg','cm')), notes TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, UNIQUE(measurement_key,recorded_date))",
+    "CREATE UNIQUE INDEX idx_fitness_weight_week ON fitness_measurements(week_start) WHERE measurement_key='body_weight'",
+    "CREATE INDEX idx_fitness_measurements_date ON fitness_measurements(recorded_date DESC,measurement_key)",
+    "CREATE TABLE fitness_benchmarks (id INTEGER PRIMARY KEY AUTOINCREMENT, metric_key TEXT NOT NULL CHECK(metric_key IN ('pushups_max','plank_seconds','squat_60s_reps','combat_rounds')), recorded_date TEXT NOT NULL, value INTEGER NOT NULL CHECK(value > 0), unit TEXT NOT NULL CHECK(unit IN ('reps','seconds','rounds')), source TEXT NOT NULL CHECK(source IN ('user_baseline','retest')), notes TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, UNIQUE(metric_key,recorded_date))",
+    "CREATE INDEX idx_fitness_benchmarks_date ON fitness_benchmarks(metric_key,recorded_date DESC)",
+    "INSERT INTO fitness_benchmarks(metric_key,recorded_date,value,unit,source,notes) VALUES ('pushups_max',date('now','localtime'),20,'reps','user_baseline','User-provided starting benchmark: 20 consecutive clean push-ups.') ON CONFLICT(metric_key,recorded_date) DO NOTHING",
   ];
 
   static const studyLibraryV5 = <String>[

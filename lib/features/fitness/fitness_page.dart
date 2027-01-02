@@ -6,6 +6,7 @@ import '../../core/widgets/app_widgets.dart';
 import 'package:sqflite/sqflite.dart';
 import '../../core/database/app_database.dart';
 import 'training_program_card.dart';
+import 'fitness_progress_card.dart';
 
 String dayKey(DateTime d) => '${d.year.toString().padLeft(4,'0')}-${d.month.toString().padLeft(2,'0')}-${d.day.toString().padLeft(2,'0')}';
 
@@ -425,14 +426,9 @@ class _FitnessPageState extends State<FitnessPage> {
         return ListView(
           padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
           children: [
-            const AppPageHeader(
-              eyebrow: 'TRAIN & RECOVER',
-              title: 'Fitness',
-              subtitle: 'Track training, follow your programme and review recovery.',
-              icon: Icons.fitness_center_rounded,
-            ),
-            const SizedBox(height: 14),
             const TrainingProgramCard(),
+            const SizedBox(height: 14),
+            const FitnessProgressCard(),
             const SizedBox(height: 14),
             Row(
               children: [

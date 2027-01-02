@@ -10,10 +10,13 @@ import '../backup/backup_service.dart';
 
 /// Progress only: imported book files are not uploaded.
 class ProgressBackup {
+  // Parent tables precede dependent rows for foreign-key-safe restore.
+  // Reverse iteration then deletes child rows before their parents.
   static const tables = [
-    'study_sessions', 'books', 'habits', 'habit_logs', 'workouts',
-    'sleep_logs', 'fitness_program_enrollments', 'fitness_program_sessions',
-    'fitness_exercise_logs', 'projects', 'tasks', 'subtasks', 'work_logs',
+    'study_sessions', 'books', 'habits', 'habit_logs',
+    'fitness_program_enrollments', 'fitness_program_sessions', 'workouts',
+    'fitness_exercise_logs', 'fitness_measurements', 'fitness_benchmarks',
+    'sleep_logs', 'projects', 'tasks', 'subtasks', 'work_logs',
     'goals', 'milestones', 'journal', 'settings',
   ];
 

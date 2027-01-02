@@ -173,3 +173,32 @@ Next: inspect CI for current head; test filters and navigation on device. Wave 2
 - Added all three tables to `ProgressBackup.tables`; local backup validation requires them for schema v9 while retaining compatibility with older schema versions.
 - Existing generic workout CRUD and all prior workout rows remain unchanged.
 - Validation is pending on branch `fitness/session-execution-wave3`. Do not merge until Dart analysis, tests and Android build pass. Follow up on actual device for pause/resume timing, app interruption recovery and workout completion UX.
+
+
+## Fitness Wave 3 — structured workout execution (merged 2027-01-02)
+- PR #19 squash-merged to `main` at `a2f136bdd155eb98429fade39c0d742cc5156572`.
+- Exact PR head `803887d1df545c177a1026012ba387fddc18a9de` passed Flutter analysis/tests and Android debug APK build in GitHub Actions.
+- Schema v9 adds programme enrolments, planned/completed sessions, exercise logs and nullable workout linkage. Cloud snapshots and local backup validation include the new tables.
+- Device testing remains outstanding for app interruption, pause/resume timing, repeated exercise logging and completion UX. Do not claim physical-device verification.
+
+## Fitness Wave 4 — measurements and benchmarks (implementation in progress, 2027-01-02)
+- Working branch: `fitness/measurements-benchmarks-wave4`; based on Wave 3 merge commit above.
+- Specialist reviews: data architect (schema and constraints), exercise-science reviewer (benchmark definitions and safe retest framing), Flutter/SQLite engineer (forms and persistence), data-integrity reviewer (migration/backup/sync), QA (validation and regression).
+- Schema v10 adds `fitness_measurements` and `fitness_benchmarks`. Body weight is stored in kg once per local calendar week; waist is optional in cm. Historical entries are retained and explicit edits are supported.
+- Only seed the user-provided 20 clean push-up baseline; other benchmark metrics remain empty until recorded. Benchmarks are dated retests; programme targets never become measured results.
+- Local backup validation and cloud snapshot allowlist must include both v10 tables. No chart history or fabricated sample series is added in this wave; visual trends are Wave 5.
+- Remove the Fitness top banner as explicitly requested. No other existing workout/sleep data should be altered.
+- Validation/device checks pending. Keep this note updated with the final PR, CI runs, limitations and next steps.
+
+- Wave 4 implementation now adds `FitnessProgressRepository` and `FitnessProgressCard`: weekly weight in kg, optional waist in cm, dated benchmark entry/edit/delete, per-week weight uniqueness, date-level duplicate protection and range validation. The Fitness page top header banner has been removed.
+- Schema v10 baseline is seeded once during migration: 20 clean consecutive push-ups, source `user_baseline`, with explicit user-provided note. No other benchmark or body-measurement values are seeded.
+- Schema v10 migration is applied in both fresh database creation and upgrade paths. Local backup validation requires the v10 tables; cloud snapshot upload/restore table allowlist includes them. Cloud restore remains exact-schema only; v9 snapshots are not auto-upgraded.
+- Added unit tests for measurement ranges, benchmark ranges and Monday-based weekly weight anchoring, plus schema assertions. PR #20: https://github.com/emmanuelcalistoh850/Self-impromptu/pull/20. Latest head at initial CI submission: `5678b392c32b2fefe1117f49eeb9fb6663d85a73`; Flutter checks and Android debug build were queued/running. Do not merge until both finish successfully on the latest PR head.
+- Wave 4 follow-up: verify upgrade from a populated v9 database and fresh install; confirm baseline is inserted once; verify same-week weight duplicate rejection and edits; test waist and benchmark history; create/inspect local backup and restore; verify cloud upload/restore under schema v10; check narrow Android layouts. No physical-device validation has been performed in this implementation session.
+
+
+## Wave 4 review correction — cloud restore ordering
+- Code review identified a foreign-key ordering issue in the cloud restore table list: completed legacy workout rows can reference structured fitness sessions, so enrolments and sessions must be restored before workouts.
+- Reordered `ProgressBackup.tables` to insert parent rows before dependent rows; reverse-order deletion now removes dependent exercise logs/workouts before their session/enrolment parents.
+- CI initially caught a stale schema test expecting version 9 after the v10 migration. Updated the test to assert schema version 10 and fixed the migration SQL assertion separator.
+- Latest candidate commit: `325b72aa021c46e74012b78744f20a4c0c318210`. Validation is running against this exact head; do not merge until both workflows complete successfully.
