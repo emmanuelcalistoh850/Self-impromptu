@@ -78,7 +78,7 @@ The user's training baseline is 20 consecutive clean push-ups. Weight is entered
 
 ## Proposed data model and migration
 
-Target schema version: 9, subject to final code review.
+Target schema version: 10. Schema v9 stores programme enrolments, sessions and exercise logs; schema v10 adds body measurements and dated performance benchmarks.
 
 1. `fitness_program_enrollments`: program key/version, start date, status, created timestamp.
 2. `fitness_program_sessions`: enrollment ID, week number, weekday, session key/type, planned date, status, started/completed timestamps, actual duration, effort and notes.
@@ -90,8 +90,8 @@ Target schema version: 9, subject to final code review.
 Migration rules:
 - Add tables/columns only; preserve every existing row and existing workout ID.
 - Enable foreign keys and add indexes for date/session lookups.
-- Add a real v8-to-v9 migration test using a temporary SQLite database with existing workout/sleep/habit rows; verify they survive unchanged.
-- Add all new tables to the local backup required-table validation and cloud `ProgressBackup.tables` allowlist.
+- Add migration tests from the existing schema through v10, preserving existing workout/sleep/habit/book rows and verifying the one-time 20-rep user-provided push-up baseline.
+- Add every new table to local backup required-table validation and cloud `ProgressBackup.tables` allowlist. Cloud restore remains schema-exact; old cloud snapshots are not automatically migrated.
 - Update cloud snapshot compatibility/version handling deliberately. Never silently drop new tables on restore.
 - Update schema documentation and `docs/PROJECT_TAKEOVER.md`.
 
@@ -111,9 +111,9 @@ Migration rules:
 - Tests for start/pause/resume/complete/skip, duplicate completion, actual-versus-target values and linkage to legacy workout history.
 
 ### Wave 4 — measurements and benchmarks
-- Add weekly weight and optional waist entries.
-- Add dated benchmark tests; seed only the 20-rep push-up baseline.
-- Tests for validation, duplicate date handling, chronological ordering and no fabricated values.
+- Add weekly weight (one entry per local calendar week) and optional waist entries.
+- Add dated push-up, plank, 60-second squat and conditioning-round tests; seed only the user-provided 20-rep push-up baseline once.
+- Validate plausible ranges, units, duplicate week/date handling, editing/deletion and chronological ordering. No fabricated measurements or performance series.
 
 ### Wave 5 — dashboard and charts
 - Add measurement/performance trends and adherence calculations.
