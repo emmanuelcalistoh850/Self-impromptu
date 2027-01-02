@@ -60,3 +60,10 @@ Read this file and inspect PR #15 and its latest CI. Ask for missing access or u
 - Study planner shows weekly completed sessions and actual minutes, based on local completion date. Lifetime actual minutes exclude planned/reopened sessions.
 - Library preserves current page when total is unknown; new imports start uncategorised until assigned. EPUB labels distinguish sections.
 - Pending: CI on latest head, device testing, study outcomes/revision and mastery tracking, book binary recovery, curated catalogue. No release or device validation for this phase yet. Preserve existing user data and signing identity. Review PR #16 before merge.
+
+## Catalogue expansion checkpoint
+- Added Electrical Engineering to readingCategories (nine default categories); existing subject values and progress are unchanged. Library and timetable share this list. Empty categories do not enter the rotation.
+- Resource sourcing and level taxonomy are documented in docs/STUDY_CATALOGUE.md. This is a partial research inventory, not downloaded or imported books.
+- User wants a large free, legally accessible collection across all nine categories, classified from beginner to proficiency. Civil engineering remains beginner-focused; quant should emphasize market inefficiencies and strategy development, not ML. Sexuality should include medically accurate illustrated anatomy for both sexes, sexual response, sensation, stamina, control, communication and consent.
+- Next: complete title-by-title sourcing and license verification, implement a user-controlled downloadable catalogue with offline PDF/EPUB import and level metadata, then objectives and revision scheduling. Do not treat remote catalogue entries as active books before download/import. No paid services or large binary commits without approval.
+- Latest category change and catalogue notes are on PR #16; build and device validation still required. Check current head and Actions before release.
