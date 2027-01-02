@@ -2,7 +2,7 @@ import 'package:sqflite/sqflite.dart';
 import 'package:path/path.dart' as p;
 
 class AppDatabase {
-  static const int schemaVersion = 7;
+  static const int schemaVersion = 8;
   AppDatabase._();
   static final instance = AppDatabase._();
   Future<Database>? _opening;
@@ -23,6 +23,7 @@ class AppDatabase {
         if (oldVersion < 5) { for (final sql in studyLibraryV5) { await db.execute(sql); } }
         if (oldVersion < 6) { for (final sql in fitnessV6) { await db.execute(sql); } }
         if (oldVersion < 7) { for (final sql in programmingV7) { await db.execute(sql); } }
+        if (oldVersion < 8) { for (final sql in studyArchiveV8) { await db.execute(sql); } }
       },
       onCreate: (db, version) async {
         for (final sql in schema) { await db.execute(sql); }
@@ -32,6 +33,7 @@ class AppDatabase {
         for (final sql in studyLibraryV5) { await db.execute(sql); }
         for (final sql in fitnessV6) { await db.execute(sql); }
         for (final sql in programmingV7) { await db.execute(sql); }
+        for (final sql in studyArchiveV8) { await db.execute(sql); }
       },
     );
   }
@@ -68,6 +70,11 @@ class AppDatabase {
     "ALTER TABLE journal ADD COLUMN achievements TEXT NOT NULL DEFAULT ''",
     "ALTER TABLE journal ADD COLUMN lessons TEXT NOT NULL DEFAULT ''",
     "ALTER TABLE journal ADD COLUMN tomorrow TEXT NOT NULL DEFAULT ''",
+  ];
+
+  // Existing books remain in study; newly imported books explicitly start in the archive.
+  static const studyArchiveV8 = <String>[
+    'ALTER TABLE books ADD COLUMN in_study INTEGER NOT NULL DEFAULT 1 CHECK(in_study IN (0,1))',
   ];
 
   static const studyLibraryV5 = <String>[
