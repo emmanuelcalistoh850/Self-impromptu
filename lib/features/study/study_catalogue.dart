@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/downloads/book_downloader.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 /// Curated discovery links, not installed books. Import downloaded files in Archive.
@@ -51,6 +52,12 @@ class StudyCataloguePage extends StatefulWidget {
 
 class _StudyCataloguePageState extends State<StudyCataloguePage> {
   String category='All', level='All', search='', sourceFilter='All';
+  Future<void> download(BookDownload book) async {
+    final result=await showDialog<bool>(context:context,barrierDismissible:false,
+      builder:(_)=>_DownloadDialog(book:book));
+    if(mounted&&result==true)ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content:Text('Saved to archive. Add to Study separately.')));
+  }
   Future<void> open(CatalogueEntry entry) async {
     final uri=Uri.parse(entry.url);
     try {
@@ -85,10 +92,65 @@ class _StudyCataloguePageState extends State<StudyCataloguePage> {
         const SizedBox(height:12),
         Text('${entries.length} resources'),
         if(entries.isEmpty)const Padding(padding:EdgeInsets.all(16),child:Text('No matching resources. Try another filter.')),
-        for(final e in entries)Card(child:ListTile(
+        for(final e in entries)Card(child:Column(children:[ListTile(
           title:Text(e.title),subtitle:Text('${e.category} · ${e.level}\n${e.source} · ${sourceTypeLabel(sourceType(e))}\n${e.note}'),
-          isThreeLine:true,trailing:const Icon(Icons.open_in_new),onTap:()=>open(e))),
+          isThreeLine:true,trailing:const Icon(Icons.open_in_new),onTap:()=>open(e)),
+          for(final book in reviewedDownloads.where((b)=>b.title==e.title))
+            TextButton.icon(onPressed:()=>download(book),icon:const Icon(Icons.download),
+              label:const Text('Download PDF to archive')),
+        ])),
       ]),
     );
   }
+}
+
+class _DownloadDialog extends StatefulWidget {
+  const _DownloadDialog({required this.book});
+  final BookDownload book;
+  @override
+  State<_DownloadDialog> createState()=>_DownloadDialogState();
+}
+
+class _DownloadDialogState extends State<_DownloadDialog> {
+  final downloader=BookDownloader();
+  int received=0;
+  int? total;
+  bool started=false, cancelling=false;
+  String? failure;
+  Future<void> start() async {
+    setState(()=>started=true);
+    try {
+      await downloader.download(widget.book,(n,t){
+        if(mounted)setState((){received=n;total=t;});
+      });
+      if(mounted)Navigator.pop(context,true);
+    } catch(e) {
+      if(!mounted)return;
+      if(cancelling){Navigator.pop(context,false);return;}
+      setState(()=>failure='Download failed: $e');
+    }
+  }
+  @override
+  void dispose(){downloader.cancel();super.dispose();}
+  @override
+  Widget build(BuildContext context)=>PopScope(
+    canPop:!started||failure!=null,
+    child:AlertDialog(title:Text(widget.book.title),
+      content:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[
+        Text(widget.book.attribution),
+        const Text('Publisher PDF · up to 100 MB. Mobile data and storage will be used.'),
+        if(started&&failure==null)...[
+          const SizedBox(height:12),
+          LinearProgressIndicator(value:total==null?null:(received/total!).clamp(0.0,1.0)),
+          Text('${(received/1048576).toStringAsFixed(1)} MB downloaded'),
+        ],
+        if(failure!=null)Text(failure!),
+      ]),
+      actions:[
+        TextButton(onPressed:cancelling?null:(){
+          if(started&&failure==null){setState(()=>cancelling=true);downloader.cancel();}
+          else Navigator.pop(context,false);
+        },child:Text(cancelling?'Cancelling…':'Close / cancel')),
+        if(!started)FilledButton(onPressed:start,child:const Text('Download')),
+      ]));
 }
