@@ -11,6 +11,7 @@ import 'package:epubx/epubx.dart';
 import 'package:html/parser.dart' as html;
 import 'book_reader.dart';
 import 'book_progress_events.dart';
+import 'epub_words.dart';
 import '../study/reading_timetable.dart' show readingCategories;
 import '../../core/database/app_database.dart';
 
@@ -52,7 +53,7 @@ class _LibraryPageState extends State<LibraryPage> {
       for(final chapter in chapters){
         final text=html.parse(chapter.HtmlContent??'').body?.text.trim()??'';
         if(text.isNotEmpty){
-          final words=text.split(RegExp(r'\s+'));
+          final words=epubWords(text);
           count+=(words.length/350).ceil();
         }
         collect(chapter.SubChapters);
