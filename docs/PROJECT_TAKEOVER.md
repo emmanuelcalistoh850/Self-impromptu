@@ -202,3 +202,13 @@ Next: inspect CI for current head; test filters and navigation on device. Wave 2
 - Reordered `ProgressBackup.tables` to insert parent rows before dependent rows; reverse-order deletion now removes dependent exercise logs/workouts before their session/enrolment parents.
 - CI initially caught a stale schema test expecting version 9 after the v10 migration. Updated the test to assert schema version 10 and fixed the migration SQL assertion separator.
 - Latest candidate commit: `325b72aa021c46e74012b78744f20a4c0c318210`. Validation is running against this exact head; do not merge until both workflows complete successfully.
+
+
+## Fitness Wave 5 — progress dashboard and charts
+- Added an offline-first progress dashboard using the existing SQLite records: weekly body-weight history, maximum clean push-ups, plank hold, and workout consistency (distinct logged workout days per Monday-based week, last eight weeks).
+- Charts use a lightweight Flutter CustomPainter; no chart dependency or network calls were added. Missing data is shown as an empty state; no synthetic progress values are generated.
+- Each chart shows its recorded values, dates, record count and change from first to latest where applicable. One-record series are explicitly identified as insufficient for a trend.
+- Dashboard is placed directly below the measurements/benchmarks card on Fitness. Existing records remain the source of truth; no duplicate tracking tables were added.
+- Added a unit test for Monday-based week grouping. CI must validate analyzer, all tests and Android debug build before merge.
+- Wave 5 specialist review roles: Flutter data-visualization engineer (chart legibility/responsiveness), SQLite/data analyst (query correctness and truthful aggregation), accessibility reviewer (textual values/empty states), QA engineer (empty/single/multiple data cases), release engineer (dependency and build impact).
+- Follow-up: test on narrow Android screen; verify chart rendering with zero, one and multiple records; verify weight unit/precision and benchmark units; verify weekly consistency excludes unlogged days and groups across year boundaries; compare chart points with raw SQLite rows; perform on-device visual and performance check. No physical-device testing claimed.
