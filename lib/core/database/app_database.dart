@@ -2,7 +2,7 @@ import 'package:sqflite/sqflite.dart';
 import 'package:path/path.dart' as p;
 
 class AppDatabase {
-  static const int schemaVersion = 8;
+  static const int schemaVersion = 9;
   AppDatabase._();
   static final instance = AppDatabase._();
   Future<Database>? _opening;
@@ -24,6 +24,7 @@ class AppDatabase {
         if (oldVersion < 6) { for (final sql in fitnessV6) { await db.execute(sql); } }
         if (oldVersion < 7) { for (final sql in programmingV7) { await db.execute(sql); } }
         if (oldVersion < 8) { for (final sql in studyArchiveV8) { await db.execute(sql); } }
+        if (oldVersion < 9) { for (final sql in fitnessSessionsV9) { await db.execute(sql); } }
       },
       onCreate: (db, version) async {
         for (final sql in schema) { await db.execute(sql); }
@@ -34,6 +35,7 @@ class AppDatabase {
         for (final sql in fitnessV6) { await db.execute(sql); }
         for (final sql in programmingV7) { await db.execute(sql); }
         for (final sql in studyArchiveV8) { await db.execute(sql); }
+        for (final sql in fitnessSessionsV9) { await db.execute(sql); }
       },
     );
   }
@@ -75,6 +77,16 @@ class AppDatabase {
   // Existing books remain in study; newly imported books explicitly start in the archive.
   static const studyArchiveV8 = <String>[
     'ALTER TABLE books ADD COLUMN in_study INTEGER NOT NULL DEFAULT 1 CHECK(in_study IN (0,1))',
+  ];
+
+
+  static const fitnessSessionsV9 = <String>[
+    "CREATE TABLE fitness_program_enrollments (id INTEGER PRIMARY KEY AUTOINCREMENT, program_key TEXT NOT NULL, program_version INTEGER NOT NULL DEFAULT 1, start_date TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'active' CHECK(status IN ('active','paused','completed','cancelled')), created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)",
+    "CREATE UNIQUE INDEX idx_fitness_active_enrollment ON fitness_program_enrollments(status) WHERE status='active'",
+    "CREATE TABLE fitness_program_sessions (id INTEGER PRIMARY KEY AUTOINCREMENT, enrollment_id INTEGER NOT NULL REFERENCES fitness_program_enrollments(id) ON DELETE CASCADE, session_key TEXT NOT NULL, week_number INTEGER NOT NULL CHECK(week_number BETWEEN 1 AND 12), weekday INTEGER NOT NULL CHECK(weekday BETWEEN 1 AND 7), planned_date TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'planned' CHECK(status IN ('planned','in_progress','paused','completed','skipped','cancelled')), started_at TEXT, completed_at TEXT, actual_duration_minutes INTEGER CHECK(actual_duration_minutes IS NULL OR actual_duration_minutes >= 0), effort INTEGER CHECK(effort IS NULL OR effort BETWEEN 1 AND 10), notes TEXT NOT NULL DEFAULT '', UNIQUE(enrollment_id,planned_date,session_key))",
+    "CREATE INDEX idx_fitness_sessions_date ON fitness_program_sessions(planned_date,status)",
+    "CREATE TABLE fitness_exercise_logs (id INTEGER PRIMARY KEY AUTOINCREMENT, session_id INTEGER NOT NULL REFERENCES fitness_program_sessions(id) ON DELETE CASCADE, exercise_key TEXT NOT NULL, sequence INTEGER NOT NULL CHECK(sequence >= 0), actual_sets INTEGER CHECK(actual_sets IS NULL OR actual_sets BETWEEN 0 AND 100), actual_reps INTEGER CHECK(actual_reps IS NULL OR actual_reps BETWEEN 0 AND 10000), hold_seconds INTEGER CHECK(hold_seconds IS NULL OR hold_seconds BETWEEN 0 AND 86400), rounds INTEGER CHECK(rounds IS NULL OR rounds BETWEEN 0 AND 1000), duration_seconds INTEGER CHECK(duration_seconds IS NULL OR duration_seconds BETWEEN 0 AND 86400), effort INTEGER CHECK(effort IS NULL OR effort BETWEEN 1 AND 10), notes TEXT NOT NULL DEFAULT '')",
+    "CREATE INDEX idx_fitness_exercise_session ON fitness_exercise_logs(session_id,sequence)",
   ];
 
   static const studyLibraryV5 = <String>[
