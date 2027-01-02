@@ -45,3 +45,10 @@ Beginner -> Foundation -> Intermediate -> Advanced -> Proficiency. Assign level 
 
 ## Delivery
 The catalogue is a research inventory, not an installed library. Book binaries require a separate import/download implementation or user import. Keep book files local for offline reading; do not commit large files or enable paid cloud storage without approval. Preserve existing progress and backup compatibility.
+
+## Additional sourced candidates
+- Science: Biology (OpenStax), https://openstax.org/books/biology/pages/preface (beginner college).
+- History: World History Volume 1, to 1500 (OpenStax), https://openstax.org/books/world-history-volume-1/pages/1-introduction (beginner college; CC BY-NC-SA). Add volume 2 and regional histories after review.
+- Geography: World Regional Geography: People, Places and Globalization, University of Minnesota, https://open.umn.edu/opentextbooks/textbooks/world-regional-geography-people-places-and-globalization (beginner; CC BY-NC-SA).
+- Religious studies: Six Ways of Being Religious (comparative introduction), https://open.umn.edu/opentextbooks/reviews/2287 (verify edition and download before import).
+- Language: Pasaporte laboral: curso de español para profesionales is listed at https://open.umn.edu/opentextbooks ; verify level and license before import.
