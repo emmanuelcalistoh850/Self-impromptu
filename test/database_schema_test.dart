@@ -63,6 +63,14 @@ void main() {
     expect(migration, contains('ALTER TABLE books ADD COLUMN in_study'));
     expect(migration, contains('DEFAULT 1'));
     expect(migration, contains('CHECK(in_study IN (0,1))'));
-    expect(AppDatabase.schemaVersion, 8);
+  });
+
+  test('Version 9 migration adds structured fitness session storage', () {
+    final migration = AppDatabase.fitnessSessionsV9.join('\n');
+    expect(AppDatabase.schemaVersion, 9);
+    expect(migration, contains('CREATE TABLE fitness_program_enrollments'));
+    expect(migration, contains('CREATE TABLE fitness_program_sessions'));
+    expect(migration, contains('CREATE TABLE fitness_exercise_logs'));
+    expect(migration, contains('ALTER TABLE workouts ADD COLUMN fitness_session_id'));
   });
 }
