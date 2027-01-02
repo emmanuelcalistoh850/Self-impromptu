@@ -81,6 +81,7 @@ class AppDatabase {
 
 
   static const fitnessSessionsV9 = <String>[
+    'ALTER TABLE workouts ADD COLUMN fitness_session_id INTEGER REFERENCES fitness_program_sessions(id) ON DELETE SET NULL',
     "CREATE TABLE fitness_program_enrollments (id INTEGER PRIMARY KEY AUTOINCREMENT, program_key TEXT NOT NULL, program_version INTEGER NOT NULL DEFAULT 1, start_date TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'active' CHECK(status IN ('active','paused','completed','cancelled')), created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)",
     "CREATE UNIQUE INDEX idx_fitness_active_enrollment ON fitness_program_enrollments(status) WHERE status='active'",
     "CREATE TABLE fitness_program_sessions (id INTEGER PRIMARY KEY AUTOINCREMENT, enrollment_id INTEGER NOT NULL REFERENCES fitness_program_enrollments(id) ON DELETE CASCADE, session_key TEXT NOT NULL, week_number INTEGER NOT NULL CHECK(week_number BETWEEN 1 AND 12), weekday INTEGER NOT NULL CHECK(weekday BETWEEN 1 AND 7), planned_date TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'planned' CHECK(status IN ('planned','in_progress','paused','completed','skipped','cancelled')), started_at TEXT, completed_at TEXT, actual_duration_minutes INTEGER CHECK(actual_duration_minutes IS NULL OR actual_duration_minutes >= 0), effort INTEGER CHECK(effort IS NULL OR effort BETWEEN 1 AND 10), notes TEXT NOT NULL DEFAULT '', UNIQUE(enrollment_id,planned_date,session_key))",
