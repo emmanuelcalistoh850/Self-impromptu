@@ -17,6 +17,8 @@ class _FitnessSessionRunnerState extends State<FitnessSessionRunner>{
   String status='planned';
   bool busy=false;
   int effort=6;
+  DateTime? activeSince;
+  Duration elapsed=Duration.zero;
   final notes=TextEditingController();
   @override
   void initState(){super.initState();for(var i=0;i<widget.definition.exercises.length;i++){reps[i]=TextEditingController();holds[i]=TextEditingController();}}
@@ -35,10 +37,10 @@ class _FitnessSessionRunnerState extends State<FitnessSessionRunner>{
     if(mounted)setState(()=>sessionId=id);
   }
   Future<void> _start()async{
-    await _run(()async{await _prepare();await repository.start(sessionId!);if(mounted)setState(()=>status='in_progress');});
+    await _run(()async{await _prepare();await repository.start(sessionId!);if(mounted)setState(()=>{status='in_progress',activeSince=DateTime.now()});});
   }
-  Future<void> _pause()async=>_run(()async{await repository.pause(sessionId!);if(mounted)setState(()=>status='paused');});
-  Future<void> _resume()async=>_run(()async{await repository.resume(sessionId!);if(mounted)setState(()=>status='in_progress');});
+  Future<void> _pause()async=>_run(()async{await repository.pause(sessionId!);if(mounted)setState(()=>{elapsed+=DateTime.now().difference(activeSince!),activeSince=null,status='paused'});});
+  Future<void> _resume()async=>_run(()async{await repository.resume(sessionId!);if(mounted)setState(()=>{activeSince=DateTime.now(),status='in_progress'});});
   Future<void> _saveExercise(int i)async{
     final e=widget.definition.exercises[i];
     await repository.logExercise(sessionId!,exerciseKey:e.exerciseKey,sequence:i,
@@ -47,8 +49,8 @@ class _FitnessSessionRunnerState extends State<FitnessSessionRunner>{
   }
   Future<void> _complete()async{
     await _run(()async{
-      final started=DateTime.now();
-      await repository.complete(sessionId!,actualMinutes:widget.definition.duration.contains('30')?30:20,
+      final total=elapsed+(activeSince==null?Duration.zero:DateTime.now().difference(activeSince!));
+      await repository.complete(sessionId!,actualMinutes:total.inMinutes,
         effort:effort,notes:notes.text.trim());
       if(mounted)Navigator.pop(context,true);
     });
