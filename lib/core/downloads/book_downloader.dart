@@ -11,6 +11,9 @@ class BookDownload {
 }
 
 const reviewedDownloads = <BookDownload>[
+  BookDownload('Communication, Healthy Relationships, and Consent','Sexuality',
+    'https://opentextbc.ca/isvinternational/open/download?type=pdf',
+    'BCcampus · International Student Resource Development Team · CC BY 4.0'),
   BookDownload('Principles of Economics 3e','Quant',
     'https://assets.openstax.org/oscms-prodcms/media/documents/principles-economics-3e_-_WEB.pdf',
     'OpenStax / Rice University · publisher PDF; terms inside edition'),
@@ -43,7 +46,8 @@ class BookDownloader {
     bool committed=false;
     try {
       final uri=Uri.parse(book.url);
-      if(uri.scheme!='https'||uri.host!='assets.openstax.org')throw StateError('Unapproved source');
+      if(uri.scheme!='https'||!(uri.host=='assets.openstax.org'||
+          (uri.host=='opentextbc.ca'&&uri.path=='/isvinternational/open/download'&&uri.query=='type=pdf')))throw StateError('Unapproved source');
       final request=await _client.getUrl(uri);
       request.followRedirects=false;
       final response=await request.close().timeout(const Duration(seconds:45));
@@ -75,7 +79,7 @@ class BookDownloader {
       final db=await AppDatabase.instance.database;
       _check();
       await db.insert('books',{
-        'title':book.title,'author':'OpenStax','subject':book.category,
+        'title':book.title,'author':book.url.contains('opentextbc.ca')?'International Student Resource Development Team':'OpenStax','subject':book.category,
         'format':'pdf','relative_path':name,'progress':0.0,'in_study':0,'current_page':0,
       });
       committed=true;
