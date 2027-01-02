@@ -11,6 +11,7 @@ class FitnessSessionRunner extends StatefulWidget {
 }
 class _FitnessSessionRunnerState extends State<FitnessSessionRunner>{
   final repository=FitnessSessionRepository();
+  final Map<int,TextEditingController> sets={};
   final Map<int,TextEditingController> reps={};
   final Map<int,TextEditingController> holds={};
   int? sessionId;
@@ -21,9 +22,9 @@ class _FitnessSessionRunnerState extends State<FitnessSessionRunner>{
   Duration elapsed=Duration.zero;
   final notes=TextEditingController();
   @override
-  void initState(){super.initState();for(var i=0;i<widget.definition.exercises.length;i++){reps[i]=TextEditingController();holds[i]=TextEditingController();}}
+  void initState(){super.initState();for(var i=0;i<widget.definition.exercises.length;i++){sets[i]=TextEditingController();reps[i]=TextEditingController();holds[i]=TextEditingController();}}
   @override
-  void dispose(){for(final c in reps.values){c.dispose();}for(final c in holds.values){c.dispose();}notes.dispose();super.dispose();}
+  void dispose(){for(final c in sets.values){c.dispose();}for(final c in reps.values){c.dispose();}for(final c in holds.values){c.dispose();}notes.dispose();super.dispose();}
   Future<void> _run(Future<void> Function() action)async{
     if(busy)return;setState(()=>busy=true);
     try{await action();if(mounted)setState(()=>busy=false);}
@@ -44,7 +45,7 @@ class _FitnessSessionRunnerState extends State<FitnessSessionRunner>{
   Future<void> _saveExercise(int i)async{
     final e=widget.definition.exercises[i];
     await repository.logExercise(sessionId!,exerciseKey:e.exerciseKey,sequence:i,
-      sets:e.sets,reps:int.tryParse(reps[i]!.text),holdSeconds:int.tryParse(holds[i]!.text));
+      sets:int.tryParse(sets[i]!.text),reps:int.tryParse(reps[i]!.text),holdSeconds:int.tryParse(holds[i]!.text));
     if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('${e.name} result saved')));
   }
   Future<void> _complete()async{
@@ -76,6 +77,8 @@ class _FitnessSessionRunnerState extends State<FitnessSessionRunner>{
             Text('Target: ${widget.definition.exercises[i].targetLabel} · Rest ${widget.definition.exercises[i].restSeconds}s'),
             const SizedBox(height:8),
             Row(children:[
+              Expanded(child:TextField(controller:sets[i],keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'Actual sets'))),
+              const SizedBox(width:6),
               Expanded(child:TextField(controller:reps[i],keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'Actual reps'))),
               const SizedBox(width:8),
               Expanded(child:TextField(controller:holds[i],keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'Hold seconds'))),
