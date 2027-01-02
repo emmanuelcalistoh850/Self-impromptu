@@ -13,10 +13,10 @@ class BookDownload {
 const reviewedDownloads = <BookDownload>[
   BookDownload('Principles of Economics 3e','Quant',
     'https://assets.openstax.org/oscms-prodcms/media/documents/principles-economics-3e_-_WEB.pdf',
-    'OpenStax / Rice University · CC BY-NC-SA 4.0 (check edition inside PDF)'),
+    'OpenStax / Rice University · publisher PDF; terms inside edition'),
   BookDownload('Principles of Finance','Quant',
     'https://assets.openstax.org/oscms-prodcms/media/documents/PrinciplesofFinance-WEB.pdf',
-    'OpenStax / Rice University · CC BY-NC-SA 4.0 (check edition inside PDF)'),
+    'OpenStax / Rice University · publisher PDF; terms inside edition'),
 ];
 
 /// One download per instance. Cancellation closes the connection; partial files
