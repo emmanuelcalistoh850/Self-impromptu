@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import '../../core/database/app_database.dart';
 
 const readingCategories=<String>[
-  'Quant','Civil Engineering','Language','Religious Books',
+  'Quant','Civil Engineering','Electrical Engineering','Language','Religious Books',
   'Science','History','Geography','Sexuality',
 ];
 
