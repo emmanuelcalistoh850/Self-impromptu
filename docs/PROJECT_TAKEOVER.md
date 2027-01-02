@@ -164,3 +164,12 @@ Next: inspect CI for current head; test filters and navigation on device. Wave 2
 - Added unit tests for phase boundaries, schedule mapping, progression and catalogue coverage.
 - No schema migration or new stored progress yet. The week selector is a preview only; it does not enrol the user, auto-advance weeks or mark sessions complete. Those behaviours belong to Wave 3 and require persisted session state.
 - CI is running against branch head after the first implementation commits. Do not merge until analysis, tests and Android build all pass; review any CI diagnostics and fix before proceeding.
+
+
+## Fitness Wave 3 — structured workout execution (2027-01-02, implementation in progress)
+- Added SQLite schema v9 tables: `fitness_program_enrollments`, `fitness_program_sessions`, and `fitness_exercise_logs`; added nullable `workouts.fitness_session_id` to link new completed sessions to the legacy workout history.
+- Added `FitnessSessionRepository` for enrolment, idempotent planned-session creation, lifecycle transitions (start/pause/resume/skip/cancel/complete), actual exercise logging and legacy workout creation on completion.
+- Added `FitnessSessionRunner` and connected it to today's programme card. It captures actual reps/holds, effort, notes and elapsed active duration.
+- Added all three tables to `ProgressBackup.tables`; local backup validation requires them for schema v9 while retaining compatibility with older schema versions.
+- Existing generic workout CRUD and all prior workout rows remain unchanged.
+- Validation is pending on branch `fitness/session-execution-wave3`. Do not merge until Dart analysis, tests and Android build pass. Follow up on actual device for pause/resume timing, app interruption recovery and workout completion UX.
