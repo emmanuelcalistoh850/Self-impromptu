@@ -28,7 +28,7 @@ class _ReadingTimetableState extends State<ReadingTimetable> {
       if(!snapshot.hasData)return const LinearProgressIndicator();
       final groups=<String,List<Map<String,Object?>>>{};
       for(final b in snapshot.data!){
-        if(((b['progress'] as num?)?.toDouble()??0)>=1)continue;
+        if(b['in_study']!=1 || ((b['progress'] as num?)?.toDouble()??0)>=1)continue;
         final raw=(b['subject'] as String? ?? '').trim();
         final category=raw.isEmpty?'Uncategorised':raw;
         (groups[category]??=[]).add(b);
@@ -47,7 +47,7 @@ class _ReadingTimetableState extends State<ReadingTimetable> {
           const Text('Up to 10 pages or sections per day · one category per day'),
           const SizedBox(height:12),
           if(categories.isEmpty)
-            const Text('Add an unfinished book to generate your timetable.')
+            const Text('Add an unfinished archive book to Study to generate your timetable.')
           else
             for(var i=0;i<7;i++) ...[
               Builder(builder:(context){
