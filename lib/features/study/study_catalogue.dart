@@ -9,6 +9,12 @@ class CatalogueEntry {
 }
 
 const catalogueEntries = <CatalogueEntry>[
+  CatalogueEntry('Psychology 2e','Sexuality','Foundation','OpenStax','https://openstax.org/details/books/psychology-2e','Human behaviour, relationships and sexuality; broader psychology.'),
+  CatalogueEntry('Lifespan Development','Sexuality','Beginner','OpenStax','https://openstax.org/details/books/lifespan-development','Development across the lifespan; includes sexuality.'),
+  CatalogueEntry('College Success','Life Skills','Beginner','OpenStax','https://openstax.org/details/books/college-success','Study habits, communication and time management.'),
+  CatalogueEntry('Introduction to Business 2e','Life Skills','Beginner','OpenStax','https://openstax.org/details/books/introduction-business-2e','Business fundamentals and workplace skills.'),
+  CatalogueEntry('Entrepreneurship','Life Skills','Beginner','OpenStax','https://openstax.org/details/books/entrepreneurship','Business planning, financing and risk.'),
+  CatalogueEntry('Organizational Behavior','Life Skills','Foundation','OpenStax','https://openstax.org/details/books/organizational-behavior','Teamwork, leadership and workplace behaviour.'),
   CatalogueEntry('Introductory Statistics 2e','Quant','Foundation','OpenStax','https://openstax.org/details/books/introductory-statistics-2e','Probability, sampling and inference; CC BY.'),
   CatalogueEntry('Introductory Business Statistics 2e','Quant','Foundation','OpenStax','https://openstax.org/details/books/introductory-business-statistics-2e','Applied statistics and regression; CC BY.'),
   CatalogueEntry('Principles of Microeconomics 3e','Quant','Beginner','OpenStax','https://openstax.org/details/books/principles-microeconomics-3e','Incentives, market structure and information; terms in edition.'),
