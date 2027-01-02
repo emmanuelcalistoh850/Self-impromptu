@@ -67,7 +67,7 @@ void main() {
 
   test('Version 9 migration adds structured fitness session storage', () {
     final migration = AppDatabase.fitnessSessionsV9.join('\n');
-    expect(AppDatabase.schemaVersion, 9);
+    expect(AppDatabase.schemaVersion, 10);
     expect(migration, contains('CREATE TABLE fitness_program_enrollments'));
     expect(migration, contains('CREATE TABLE fitness_program_sessions'));
     expect(migration, contains('CREATE TABLE fitness_exercise_logs'));
@@ -75,7 +75,7 @@ void main() {
   });
 
   test('Version 10 migration adds measurements and benchmarks with one user baseline', () {
-    final migration = AppDatabase.fitnessProgressV10.join('\\n');
+    final migration = AppDatabase.fitnessProgressV10.join('\n');
     expect(AppDatabase.schemaVersion, 10);
     expect(migration, contains('CREATE TABLE fitness_measurements'));
     expect(migration, contains('idx_fitness_weight_week'));
