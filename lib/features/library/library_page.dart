@@ -50,7 +50,7 @@ class _LibraryPageState extends State<LibraryPage> {
         await (await AppDatabase.instance.database).insert('books',{
           'title':p.basenameWithoutExtension(file.name),
           'format':extension,
-          'subject':'Quant',
+          'subject':'',
           'relative_path':name,
           'progress':0.0,
           'current_page':0,
@@ -99,7 +99,7 @@ class _LibraryPageState extends State<LibraryPage> {
           ),
           TextField(controller:subject,decoration:const InputDecoration(labelText:'Category (custom categories allowed)')),
           TextFormField(controller:totalPages,keyboardType:TextInputType.number,
-            decoration:const InputDecoration(labelText:'Total pages (optional)'),
+            decoration:InputDecoration(labelText:book['format']=='epub'?'Total sections (optional)':'Total pages (optional)'),
             validator:(v){if((v??'').trim().isEmpty)return null;final n=int.tryParse(v!);return n==null||n<1?'Enter a positive page count':null;},
             onChanged:(v){
               final total=int.tryParse(v);
@@ -107,7 +107,7 @@ class _LibraryPageState extends State<LibraryPage> {
               if(total!=null&&total>0&&current<=total)set(()=>progress=current/total);
             }),
           TextFormField(controller:currentPage,keyboardType:TextInputType.number,
-            decoration:const InputDecoration(labelText:'Current page'),
+            decoration:InputDecoration(labelText:book['format']=='epub'?'Current section':'Current page'),
             validator:(v){
               final n=int.tryParse(v??'');
               if(n==null||n<0)return 'Enter a non-negative page number';
@@ -141,7 +141,7 @@ class _LibraryPageState extends State<LibraryPage> {
               'author':author.text.trim(),
               'subject':subject.text.trim(),
               'total_pages':total,
-              'current_page':total==null?0:page,
+              'current_page':page,
               'progress':value,
             });
           },child:const Text('Save')),
@@ -320,7 +320,7 @@ class _LibraryPageState extends State<LibraryPage> {
                               const Spacer(),
                               Text(
                                 (book['total_pages'] as int? ?? 0) > 0
-                                    ? '${book['current_page']} / ${book['total_pages']} pages'
+                                    ? '${book['current_page']} / ${book['total_pages']} ${book['format']=='epub'?'sections':'pages'}'
                                     : '${((book['progress'] as num) * 100).round()}% complete',
                                 style: Theme.of(context).textTheme.bodySmall,
                               ),
