@@ -7,6 +7,7 @@ import 'package:sqflite/sqflite.dart';
 import '../../core/database/app_database.dart';
 import 'training_program_card.dart';
 import 'fitness_progress_card.dart';
+import 'fitness_progress_dashboard.dart';
 
 String dayKey(DateTime d) => '${d.year.toString().padLeft(4,'0')}-${d.month.toString().padLeft(2,'0')}-${d.day.toString().padLeft(2,'0')}';
 
@@ -429,6 +430,8 @@ class _FitnessPageState extends State<FitnessPage> {
             const TrainingProgramCard(),
             const SizedBox(height: 14),
             const FitnessProgressCard(),
+            const SizedBox(height: 14),
+            const FitnessProgressDashboard(),
             const SizedBox(height: 14),
             Row(
               children: [
