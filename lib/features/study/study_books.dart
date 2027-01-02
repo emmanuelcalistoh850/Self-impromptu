@@ -4,7 +4,8 @@ import '../library/book_reader.dart';
 
 /// Membership is independent of the archive and of reading progress.
 class StudyBooks extends StatefulWidget {
-  const StudyBooks({super.key});
+  const StudyBooks({super.key,this.onChanged});
+  final VoidCallback? onChanged;
   @override
   State<StudyBooks> createState()=>_StudyBooksState();
 }
@@ -20,6 +21,7 @@ class _StudyBooksState extends State<StudyBooks> {
       await (await AppDatabase.instance.database).update('books',{'in_study':active?1:0},
         where:'id=?',whereArgs:[book['id']]);
       refresh();
+      widget.onChanged?.call();
     } catch(e) {
       if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Could not update Study: $e')));
     }
@@ -42,6 +44,7 @@ class _StudyBooksState extends State<StudyBooks> {
   Future<void> open(Map<String,Object?> book) async {
     await Navigator.of(context).push(MaterialPageRoute<void>(builder:(_)=>BookReader(book:book)));
     refresh();
+    widget.onChanged?.call();
   }
   @override
   Widget build(BuildContext context)=>FutureBuilder<List<Map<String,Object?>>>(
