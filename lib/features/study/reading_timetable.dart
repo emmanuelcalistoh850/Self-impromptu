@@ -44,7 +44,7 @@ class _ReadingTimetableState extends State<ReadingTimetable> {
       return Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(
         crossAxisAlignment:CrossAxisAlignment.start,children:[
           Text('Reading timetable',style:Theme.of(context).textTheme.titleLarge),
-          const Text('10 pages per day · one category per day'),
+          const Text('Up to 10 pages or sections per day · one category per day'),
           const SizedBox(height:12),
           if(categories.isEmpty)
             const Text('Add an unfinished book to generate your timetable.')
@@ -52,16 +52,21 @@ class _ReadingTimetableState extends State<ReadingTimetable> {
             for(var i=0;i<7;i++) ...[
               Builder(builder:(context){
                 final date=today.add(Duration(days:i));
-                final category=categories[(offset+i)%categories.length];
-                final book=groups[category]!.first;
+                final dayOffset=offset+i;
+                final category=categories[dayOffset%categories.length];
+                final categoryBooks=groups[category]!;
+                // Rotate unfinished books on each visit to this category.
+                final visit=dayOffset~/categories.length;
+                final book=categoryBooks[visit%categoryBooks.length];
                 final current=(book['current_page'] as num?)?.toInt()??0;
                 final total=(book['total_pages'] as num?)?.toInt();
                 final end=total==null?current+10:(current+10).clamp(0,total);
+                final unit=book['format']=='epub'?'sections':'pages';
                 return ListTile(
                   contentPadding:EdgeInsets.zero,
                   leading:CircleAvatar(child:Text('${date.day}')),
                   title:Text('${days[date.weekday-1]} · $category'),
-                  subtitle:Text('${book['title']} · ${current==0?1:current+1}–$end (10-page target)'),
+                  subtitle:Text('${book['title']} · ${current==0?1:current+1}–$end ($unit target)'),
                   trailing:i==0?const Icon(Icons.today):null,
                 );
               }),
