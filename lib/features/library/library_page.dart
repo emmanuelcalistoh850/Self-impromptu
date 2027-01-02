@@ -53,6 +53,7 @@ class _LibraryPageState extends State<LibraryPage> {
           'subject':'',
           'relative_path':name,
           'progress':0.0,
+          'in_study':0,
           'current_page':0,
         });
       }catch(_){
@@ -155,6 +156,13 @@ class _LibraryPageState extends State<LibraryPage> {
     }catch(e){error(e);}
   }
 
+  Future<void> setStudy(Map<String,Object?> book, bool active) async {
+    try {
+      await (await AppDatabase.instance.database).update('books', {'in_study':active?1:0},where:'id=?',whereArgs:[book['id']]);
+      refresh();
+    } catch(e){error(e);}
+  }
+
   Future<void> removeBook(Map<String,Object?> book) async {
     final ok=await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(
       title:const Text('Remove book?'),
@@ -204,8 +212,8 @@ class _LibraryPageState extends State<LibraryPage> {
           children: [
             const AppPageHeader(
               eyebrow: 'READ & LEARN',
-              title: 'Your reading shelf',
-              subtitle: 'Keep your books organised and continue where you left off.',
+              title: 'Book archive',
+              subtitle: 'All saved books, organised by category. Add books to Study separately.',
               icon: Icons.local_library_rounded,
             ),
             const SizedBox(height: 14),
@@ -303,12 +311,14 @@ class _LibraryPageState extends State<LibraryPage> {
                                 onSelected: (v) {
                                   if (v == 'edit') editBook(book);
                                   if (v == 'open') openBook(book);
+                                  if (v == 'study') setStudy(book,book['in_study']!=1);
                                   if (v == 'remove') removeBook(book);
                                 },
-                                itemBuilder: (_) => const [
-                                  PopupMenuItem(value: 'open', child: Text('Open file')),
-                                  PopupMenuItem(value: 'edit', child: Text('Edit details / progress')),
-                                  PopupMenuItem(value: 'remove', child: Text('Remove book')),
+                                itemBuilder: (_) => [
+                                  const PopupMenuItem(value: 'open', child: Text('Open file')),
+                                  PopupMenuItem(value:'study',child:Text(book['in_study']==1?'Remove from Study':'Add to Study')),
+                                  const PopupMenuItem(value: 'edit', child: Text('Edit details / progress')),
+                                  const PopupMenuItem(value: 'remove', child: Text('Delete from archive')),
                                 ],
                               ),
                             ],
@@ -317,10 +327,12 @@ class _LibraryPageState extends State<LibraryPage> {
                           Row(
                             children: [
                               AppStatusChip(label: (book['format'] as String).toUpperCase()),
+                              const SizedBox(width:6),
+                              if(book['in_study']==1) const AppStatusChip(label:'In Study'),
                               const Spacer(),
                               Text(
                                 (book['total_pages'] as int? ?? 0) > 0
-                                    ? '${book['current_page']} / ${book['total_pages']} ${book['format']=='epub'?'sections':'pages'}'
+                                    ? '${((book['progress'] as num)*100).round()}% · ${book['format']=='epub'?'Section':'Page'} ${book['current_page']} of ${book['total_pages']}'
                                     : '${((book['progress'] as num) * 100).round()}% complete',
                                 style: Theme.of(context).textTheme.bodySmall,
                               ),
