@@ -6,7 +6,11 @@ import '../../core/widgets/app_widgets.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:path/path.dart' as p;
+import 'package:pdfx/pdfx.dart';
+import 'package:epubx/epubx.dart';
+import 'package:html/parser.dart' as html;
 import 'book_reader.dart';
+import 'book_progress_events.dart';
 import '../study/reading_timetable.dart' show readingCategories;
 import '../../core/database/app_database.dart';
 
@@ -20,12 +24,44 @@ class _LibraryPageState extends State<LibraryPage> {
   late Future<List<Map<String,Object?>>> books;
 
   @override
-  void initState(){super.initState();books=load();}
+  void initState(){super.initState();books=load();BookProgressEvents.changes.addListener(refresh);}
+  @override
+  void dispose(){BookProgressEvents.changes.removeListener(refresh);super.dispose();}
 
   Future<List<Map<String,Object?>>> load() async =>
     (await AppDatabase.instance.database).query('books',orderBy:'subject,title');
 
   void refresh(){if(mounted)setState(()=>books=load());}
+
+  /// Detect PDF pages or EPUB reflowed sections at import time.
+  /// EPUB units are 350-word reading sections, not printed pages.
+  Future<int> detectTotalUnits(File file,String format) async {
+    if(format=='pdf'){
+      final document=await PdfDocument.openFile(file.path);
+      try{
+        if(document.pagesCount<1)throw StateError('The PDF contains no pages.');
+        return document.pagesCount;
+      }finally{
+        await document.close();
+      }
+    }
+    final epub=await EpubReader.readBook(await file.readAsBytes());
+    var count=0;
+    void collect(List<EpubChapter>? chapters){
+      if(chapters==null)return;
+      for(final chapter in chapters){
+        final text=html.parse(chapter.HtmlContent??'').body?.text.trim()??'';
+        if(text.isNotEmpty){
+          final words=text.split(RegExp(r'\\s+'));
+          count+=(words.length/350).ceil();
+        }
+        collect(chapter.SubChapters);
+      }
+    }
+    collect(epub.Chapters);
+    if(count<1)throw StateError('The EPUB contains no readable text sections.');
+    return count;
+  }
 
   Future<Directory> folder() async {
     final directory=Directory(p.join((await getApplicationDocumentsDirectory()).path,'library'));
@@ -59,6 +95,7 @@ class _LibraryPageState extends State<LibraryPage> {
       final destination=File(p.join((await folder()).path,name));
       await File(file.path!).copy(destination.path);
       try{
+        final totalUnits=await detectTotalUnits(destination,extension);
         await (await AppDatabase.instance.database).insert('books',{
           'title':p.basenameWithoutExtension(file.name),
           'format':extension,
@@ -67,12 +104,14 @@ class _LibraryPageState extends State<LibraryPage> {
           'progress':0.0,
           'in_study':0,
           'current_page':0,
+          'total_pages':totalUnits,
         });
       }catch(_){
         if(await destination.exists())await destination.delete();
         rethrow;
       }
       refresh();
+      BookProgressEvents.notifyChanged();
       if(mounted){
         final rows=await load();
         final added=rows.where((b)=>b['relative_path']==name);
@@ -165,6 +204,7 @@ class _LibraryPageState extends State<LibraryPage> {
     try{
       await (await AppDatabase.instance.database).update('books',values,where:'id=?',whereArgs:[book['id']]);
       refresh();
+      BookProgressEvents.notifyChanged();
     }catch(e){error(e);}
   }
 
@@ -180,6 +220,7 @@ class _LibraryPageState extends State<LibraryPage> {
         }
       });
       refresh();
+      BookProgressEvents.notifyChanged();
     } catch(e){error(e);}
   }
 
@@ -200,6 +241,7 @@ class _LibraryPageState extends State<LibraryPage> {
       await db.delete('books',where:'id=?',whereArgs:[book['id']]);
       if(await file.exists())await file.delete();
       refresh();
+      BookProgressEvents.notifyChanged();
     }catch(e){error(e);}
   }
 

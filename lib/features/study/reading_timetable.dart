@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:sqflite/sqflite.dart' show ConflictAlgorithm;
 import '../../core/database/app_database.dart';
+import '../library/book_progress_events.dart';
 
 const readingCategories=<String>[
   'Quant','Civil Engineering','Electrical Engineering','Language','Religious Books',
@@ -63,7 +64,9 @@ class _ReadingTimetableState extends State<ReadingTimetable> {
   }
 
   @override
-  void initState(){super.initState();books=load();loadTarget();loadRotationStart();}
+  void initState(){super.initState();books=load();loadTarget();loadRotationStart();BookProgressEvents.changes.addListener(refresh);}
+  @override
+  void dispose(){BookProgressEvents.changes.removeListener(refresh);super.dispose();}
   Future<List<Map<String,Object?>>> load() async =>
     (await AppDatabase.instance.database).query('books',orderBy:'id ASC');
   void refresh(){if(mounted)setState(()=>books=load());}
@@ -93,7 +96,8 @@ class _ReadingTimetableState extends State<ReadingTimetable> {
       return Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(
         crossAxisAlignment:CrossAxisAlignment.start,children:[
           Text('Reading timetable',style:Theme.of(context).textTheme.titleLarge),
-          Text('Up to $dailyTarget pages or sections per day · one category per day'),
+          Text('Daily target: $dailyTarget pages or sections · one category per day'),
+          Text('Progress is cumulative. If you read beyond today’s target, the next range starts after your latest saved page; extra reading is never discarded.',style:Theme.of(context).textTheme.bodySmall),
           TextButton.icon(onPressed:changeTarget,icon:const Icon(Icons.tune),label:const Text('Adjust daily target')),
           const SizedBox(height:12),
           if(categories.isEmpty)
@@ -111,12 +115,13 @@ class _ReadingTimetableState extends State<ReadingTimetable> {
                 final current=(book['current_page'] as num?)?.toInt()??0;
                 final total=(book['total_pages'] as num?)?.toInt();
                 final end=total==null?current+dailyTarget:(current+dailyTarget).clamp(0,total);
+                final start=current+1;
                 final unit=book['format']=='epub'?'sections':'pages';
                 return ListTile(
                   contentPadding:EdgeInsets.zero,
                   leading:CircleAvatar(child:Text('${date.day}')),
                   title:Text('${days[date.weekday-1]} · $category'),
-                  subtitle:Text('${book['title']} · ${current==0?1:current+1}–$end ($unit target)'),
+                  subtitle:Text('${book['title']} · $start–$end ($unit target) · saved through $current'),
                   trailing:i==0?const Icon(Icons.today):null,
                 );
               }),

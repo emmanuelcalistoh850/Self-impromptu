@@ -134,3 +134,13 @@ Next: inspect CI for current head; test filters and navigation on device. Wave 2
 - UpdateService checks the public GitHub latest release and opens the release APK for user-approved installation; it is not silent installation. Android may request confirmation. A published release is required before the app can detect it.
 - The latest signed APK is not available until the release workflow completes and its GitHub Release asset is verified. Do not install the PR debug artifact over the production-signed app; it may have a different certificate.
 - Device checks still required: update installation over the existing app without uninstalling, preserve SQLite data, import/open PDF and EPUB offline, and verify account backup/restore. Do not clear app data.
+
+
+## Study progress synchronization update (PR #17, 2027-01-02)
+- Working branch: `study/progress-sync-and-carry-forward`; PR: https://github.com/emmanuelcalistoh850/Self-impromptu/pull/17.
+- Import now detects and stores the PDF's actual page count immediately. EPUB import counts the same reflowed 350-word sections used by the reader; these are not printed pages. BookReader rechecks document metadata on open and persists current position and progress to the shared `books` row. EPUB swipe navigation updates the saved section position.
+- Added `BookProgressEvents` as an in-process invalidation signal. Archive, Study books and ReadingTimetable reload from SQLite when reader progress or book membership changes; SQLite remains authoritative.
+- Timetable ranges are computed from the latest saved position. Reading beyond the daily target therefore advances the next range rather than losing the additional pages. No database migration; existing book records and reading positions are retained.
+- Initial CI run 53284619082 / Android build run 53284618995 failed analysis because the first notifier implementation called protected `notifyListeners` from a static method. Corrected by encapsulating the call in an instance method on the ChangeNotifier subclass (commit 3fa994e). Later runs were superseded by newer commits; check the latest PR head for final results.
+- Remaining validation: test PDF page count detection, PDF pinch/page navigation, EPUB swipe and resume, Archive/Study/timetable refresh, read-ahead carry-forward, app restart and offline use on Android. Do not publish a release until checks pass and version code is incremented.
+- Next module after Study: screen and implement the Exercise and Defence session. Audit existing fitness/session data first; avoid creating a parallel tracker if the existing workouts module can be extended.
