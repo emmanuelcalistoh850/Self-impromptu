@@ -16,8 +16,8 @@ class _FitnessProgressCardState extends State<FitnessProgressCard>{
   String _error(Object e)=>e.toString().replaceFirst('Bad state: ','').replaceFirst('Invalid argument(s): ','');
   Future<void> _measurement({String key='body_weight',Map<String,Object?>? row}) async {
     final form=GlobalKey<FormState>();final value=TextEditingController(text:row?['value']?.toString()??'');
-    final notes=TextEditingController(text:row?['notes'] as String???'');
-    final selected=row?['measurement_key'] as String???key;
+    final notes=TextEditingController(text:row?['notes'] as String? ?? '');
+    final selected=row?['measurement_key'] as String? ?? key;
     var date=row==null?DateTime.now():DateTime.parse(row['recorded_date'] as String);
     final ok=await showDialog<bool>(context:context,builder:(ctx)=>StatefulBuilder(builder:(ctx,update)=>AlertDialog(
       title:Text(row==null?(selected=='body_weight'?'Log weekly weight':'Log waist measurement'):'Edit measurement'),
@@ -38,8 +38,8 @@ class _FitnessProgressCardState extends State<FitnessProgressCard>{
   }
   Future<void> _benchmark({Map<String,Object?>? row}) async {
     final form=GlobalKey<FormState>();final value=TextEditingController(text:row?['value']?.toString()??'');
-    final notes=TextEditingController(text:row?['notes'] as String???'');
-    var key=row?['metric_key'] as String???'pushups_max';
+    final notes=TextEditingController(text:row?['notes'] as String? ?? '');
+    var key=row?['metric_key'] as String? ?? 'pushups_max';
     var date=row==null?DateTime.now():DateTime.parse(row['recorded_date'] as String);
     final ok=await showDialog<bool>(context:context,builder:(ctx)=>StatefulBuilder(builder:(ctx,update)=>AlertDialog(
       title:Text(row==null?'Record benchmark retest':'Edit benchmark'),
@@ -66,12 +66,12 @@ class _FitnessProgressCardState extends State<FitnessProgressCard>{
   ))??false;
   Widget _measurementRow(Map<String,Object?> r)=>ListTile(dense:true,
     title:Text('${r['measurement_key']=='body_weight'?'Body weight':'Waist'} · ${r['value']} ${r['unit']}'),
-    subtitle:Text('${r['recorded_date']}${(r['notes'] as String???'').isEmpty?'':' · ${r['notes']}'}'),
+    subtitle:Text('${r['recorded_date']}${(r['notes'] as String? ?? '').isEmpty?'':' · ${r['notes']}'}'),
     trailing:PopupMenuButton<String>(onSelected:(v)async{if(v=='edit')_measurement(row:r);if(v=='delete'&&await _confirm('measurement')){await repo.deleteMeasurement(r['id'] as int);_refresh();}},
       itemBuilder:(_)=>const [PopupMenuItem(value:'edit',child:Text('Edit')),PopupMenuItem(value:'delete',child:Text('Delete'))]));
   Widget _benchmarkRow(Map<String,Object?> r)=>ListTile(dense:true,
     title:Text('${labels[r['metric_key']]} · ${r['value']} ${r['unit']}'),
-    subtitle:Text('${r['recorded_date']} · ${r['source']=='user_baseline'?'User-provided baseline':'Retest'}${(r['notes'] as String???'').isEmpty?'':' · ${r['notes']}'}'),
+    subtitle:Text('${r['recorded_date']} · ${r['source']=='user_baseline'?'User-provided baseline':'Retest'}${(r['notes'] as String? ?? '').isEmpty?'':' · ${r['notes']}'}'),
     trailing:r['source']=='user_baseline'?const Icon(Icons.verified_outlined,semanticLabel:'Baseline'):
       PopupMenuButton<String>(onSelected:(v)async{if(v=='edit')_benchmark(row:r);if(v=='delete'&&await _confirm('benchmark')){await repo.deleteBenchmark(r['id'] as int);_refresh();}},
         itemBuilder:(_)=>const [PopupMenuItem(value:'edit',child:Text('Edit')),PopupMenuItem(value:'delete',child:Text('Delete'))]));
