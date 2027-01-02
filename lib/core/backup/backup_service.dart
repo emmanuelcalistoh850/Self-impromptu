@@ -273,6 +273,9 @@ class BackupService {
       const required={'study_sessions','books','habits','habit_logs','workouts',
         'sleep_logs','projects','tasks','work_logs','goals','journal','settings'};
       if(!names.containsAll(required))throw StateError('Backup database is missing required application tables.');
+      if(expectedVersion>=9&&!names.containsAll({'fitness_program_enrollments','fitness_program_sessions','fitness_exercise_logs'})){
+        throw StateError('Backup database is missing fitness session tables required by schema version 9.');
+      }
     }finally{
       await db?.close();
       if(await candidate.exists())await candidate.delete();
