@@ -144,4 +144,3 @@ class TrainingProgram {
       ExercisePrescription(exerciseKey:'squat_to_stand',name:'Squat-to-stand',sets:3,reps:12,restSeconds:45,coachingCue:'Use a comfortable range.'),
     ]);
   }
-}
