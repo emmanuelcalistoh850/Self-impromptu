@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'exercise_library.dart';
+import 'movement_guide.dart';
 import 'training_program.dart';
 import 'fitness_session_runner.dart';
 
@@ -73,6 +74,21 @@ class _TrainingProgramCardState extends State<TrainingProgramCard>{
               )),
         ],
       )),
+      const Card(child: ExpansionTile(
+        leading: Icon(Icons.shield_outlined),
+        title: Text('Safe movement and personal safety'),
+        children: [
+          ListTile(title: Text('Solo practice'),
+            subtitle: Text('Use clear space, controlled movement and light effort. '
+              'Avoid contact and full-force strikes.')),
+          ListTile(title: Text('Awareness and escape'),
+            subtitle: Text('Notice exits, maintain distance, set clear boundaries and '
+              'leave when possible. Seek help from trusted people or emergency services.')),
+          ListTile(title: Text('Supervised learning'),
+            subtitle: Text('Solo conditioning is not a substitute for qualified, '
+              'supervised instruction. Stop if you feel pain or dizziness.')),
+        ],
+      )),
       Card(child:ExpansionTile(
         leading:const Icon(Icons.view_week_outlined),
         title:const Text('View all seven training days'),
@@ -115,6 +131,7 @@ class _TrainingProgramCardState extends State<TrainingProgramCard>{
           Text('${guide.category} · Equipment: ${guide.equipment}',
             style:Theme.of(context).textTheme.labelMedium),
           const SizedBox(height:14),
+          MovementGuide(exerciseKey: key),
           _section(context,'Setup',guide.setup),
           _section(context,'Technique',guide.form),
           _section(context,'Common mistake',guide.commonMistake),
