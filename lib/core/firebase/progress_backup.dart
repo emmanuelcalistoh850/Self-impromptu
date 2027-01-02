@@ -12,7 +12,8 @@ import '../backup/backup_service.dart';
 class ProgressBackup {
   static const tables = [
     'study_sessions', 'books', 'habits', 'habit_logs', 'workouts',
-    'sleep_logs', 'projects', 'tasks', 'subtasks', 'work_logs',
+    'sleep_logs', 'fitness_program_enrollments', 'fitness_program_sessions',
+    'fitness_exercise_logs', 'projects', 'tasks', 'subtasks', 'work_logs',
     'goals', 'milestones', 'journal', 'settings',
   ];
 
