@@ -114,3 +114,12 @@ Next: inspect CI for current head; test filters and navigation on device. Wave 2
 - Commits: a92125d (archive category selection + membership reset), 3e0f61e (timetable anchor), 98ed884 (visible enrolment action).
 - Validation: GitHub combined status currently reports no status checks for the latest commit; no Flutter build, analyzer run or Android device test has been completed. Test: import each file type, cancel category picker, verify category persisted, enrol/remove book, verify rotation restarts, preserve reading progress, and verify backups/sync.
 - Book collection: no actual PDF/EPUB binaries have yet been retrieved into this workspace or bundled. Search results and source URLs are not book files. A direct HTTP download attempt from this environment failed at DNS resolution; retry retrieval from a network-enabled environment before claiming books are collected. Do not package placeholder files or metadata as books.
+
+
+## Archive-only user import workflow (2027-01-02)
+- Removed the external Browse free study catalogue entry point from the Archive screen. The app no longer presents source links as if they were offline books.
+- Archive now presents **Add your own PDF / EPUB book**. Import flow: choose an existing reading category, select a local PDF/EPUB with Android file picker, copy it into the app's private library directory, create a local database record, then open metadata editing. Files remain available offline.
+- Category selection is explicit (cancel exits without importing); users can later edit title, author, category and progress. Users can add books of their own choice; no book binaries were retrieved or bundled by this change.
+- Existing Archive-to-Study action and rotation-anchor reset remain in place. Enrolling a book does not delete or reset its reading progress.
+- Commit a6edf5b removes the online catalogue UI; commit 63bd9ea adds explicit category choice.
+- Testing remains outstanding: Flutter format/analyze/build and Android device import/open/offline/restart tests. No release APK has been published.
