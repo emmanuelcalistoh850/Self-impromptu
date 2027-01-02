@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Release version, e.g. 0.2.0 (must match pubspec)'
+        description: 'Release version, e.g. 0.2.0 (must match pubspec, e.g. 0.2.1)'
         required: true
         type: string
 
@@ -164,7 +164,7 @@ jobs:
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
-          RELEASE_VERSION: ${{ inputs.version || '0.2.0' }}
+          RELEASE_VERSION: ${{ inputs.version || '0.2.1' }}
         run: |
           cp build/app/outputs/flutter-apk/app-release.apk "Self-Impromptu-v${RELEASE_VERSION}.apk"
           gh release create "v${RELEASE_VERSION}" "Self-Impromptu-v${RELEASE_VERSION}.apk" --target "$GITHUB_SHA" --title "Self Impromptu v${RELEASE_VERSION}" --notes "Signed Android release."
