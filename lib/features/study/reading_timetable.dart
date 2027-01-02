@@ -16,6 +16,8 @@ class ReadingTimetable extends StatefulWidget {
 class _ReadingTimetableState extends State<ReadingTimetable> {
   late Future<List<Map<String,Object?>>> books;
   int dailyTarget=15;
+  DateTime rotationStart=DateTime(2026,12,28);
+  static const rotationKey='study_rotation_start';
   static const targetKey='study_daily_target';
   static const targets=[5,10,15,20,25];
 
@@ -48,8 +50,20 @@ class _ReadingTimetableState extends State<ReadingTimetable> {
       if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Could not save reading target: $e')));
     }
   }
+  Future<void> loadRotationStart() async {
+    try {
+      final db=await AppDatabase.instance.database;
+      final rows=await db.query('settings',where:'key=?',whereArgs:[rotationKey]);
+      if(rows.isEmpty)return;
+      final parsed=DateTime.tryParse(rows.first['value'] as String);
+      if(parsed!=null&&mounted)setState(()=>rotationStart=DateTime(parsed.year,parsed.month,parsed.day));
+    } catch(e) {
+      debugPrint('Could not load study rotation anchor: $e');
+    }
+  }
+
   @override
-  void initState(){super.initState();books=load();loadTarget();}
+  void initState(){super.initState();books=load();loadTarget();loadRotationStart();}
   Future<List<Map<String,Object?>>> load() async =>
     (await AppDatabase.instance.database).query('books',orderBy:'id ASC');
   void refresh(){if(mounted)setState(()=>books=load());}
@@ -73,8 +87,9 @@ class _ReadingTimetableState extends State<ReadingTimetable> {
       ];
       final now=DateTime.now();
       final today=DateTime.utc(now.year,now.month,now.day);
-      // Monday 28 December 2026 anchors a continuous rotation across weeks.
-      final offset=today.difference(DateTime.utc(2026,12,28)).inDays;
+      // Re-enrolling a book resets the rotation anchor to that calendar day.
+      final anchor=DateTime.utc(rotationStart.year,rotationStart.month,rotationStart.day);
+      final offset=today.difference(anchor).inDays;
       return Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(
         crossAxisAlignment:CrossAxisAlignment.start,children:[
           Text('Reading timetable',style:Theme.of(context).textTheme.titleLarge),
