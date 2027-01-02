@@ -1,6 +1,9 @@
 name: Publish signed Android release
 
 on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/publish-release.yml']
   workflow_dispatch:
     inputs:
       version:
