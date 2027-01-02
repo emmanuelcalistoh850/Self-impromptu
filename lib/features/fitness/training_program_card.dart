@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'exercise_library.dart';
+import 'movement_guide.dart';
 import 'training_program.dart';
 import 'fitness_session_runner.dart';
 
@@ -115,6 +116,7 @@ class _TrainingProgramCardState extends State<TrainingProgramCard>{
           Text('${guide.category} · Equipment: ${guide.equipment}',
             style:Theme.of(context).textTheme.labelMedium),
           const SizedBox(height:14),
+          MovementGuide(exerciseKey: key),
           _section(context,'Setup',guide.setup),
           _section(context,'Technique',guide.form),
           _section(context,'Common mistake',guide.commonMistake),
