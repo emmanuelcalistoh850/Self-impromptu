@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../core/database/app_database.dart';
 import '../library/book_reader.dart';
+import '../library/book_progress_events.dart';
 
 /// Membership is independent of the archive and of reading progress.
 class StudyBooks extends StatefulWidget {
@@ -14,7 +15,10 @@ class _StudyBooksState extends State<StudyBooks> {
   Future<List<Map<String,Object?>>> load() async =>
     (await AppDatabase.instance.database).query('books',orderBy:'subject,title');
   @override
-  void initState(){super.initState();books=load();}
+  void initState(){super.initState();books=load();BookProgressEvents.changes.addListener(_onBooksChanged);}
+  void _onBooksChanged(){refresh();widget.onChanged?.call();}
+  @override
+  void dispose(){BookProgressEvents.changes.removeListener(_onBooksChanged);super.dispose();}
   void refresh(){if(mounted)setState(()=>books=load());}
   Future<void> membership(Map<String,Object?> book,bool active) async {
     try {
@@ -22,6 +26,7 @@ class _StudyBooksState extends State<StudyBooks> {
         where:'id=?',whereArgs:[book['id']]);
       refresh();
       widget.onChanged?.call();
+      BookProgressEvents.notifyChanged();
     } catch(e) {
       if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Could not update Study: $e')));
     }
