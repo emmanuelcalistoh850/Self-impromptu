@@ -276,6 +276,9 @@ class BackupService {
       if(expectedVersion>=9&&!names.containsAll({'fitness_program_enrollments','fitness_program_sessions','fitness_exercise_logs'})){
         throw StateError('Backup database is missing fitness session tables required by schema version 9.');
       }
+      if(expectedVersion>=10&&!names.containsAll({'fitness_measurements','fitness_benchmarks'})){
+        throw StateError('Backup database is missing fitness measurement and benchmark tables required by schema version 10.');
+      }
     }finally{
       await db?.close();
       if(await candidate.exists())await candidate.delete();
