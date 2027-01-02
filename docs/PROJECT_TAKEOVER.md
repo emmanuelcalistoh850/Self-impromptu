@@ -82,3 +82,9 @@ Read this file and inspect PR #15 and its latest CI. Ask for missing access or u
 - Daily study target remains 10 pages (EPUB: 10 reflowed sections). This is a conservative planning target, not an observed adult average. Technical reading may require fewer pages. At 10 pages/day, 30 days = 300 pages if reading daily.
 - Next: verify title-level licensing and direct file URLs; implement opt-in validated downloads into archive with progress, cancellation, size limits and error handling; add level metadata and migration, then revision and mastery. Do not automatically enrol downloaded books in Study.
 - Build, analyzer and device testing are pending for this phase. Check latest head and CI before release; no APK published by these changes.
+
+## Adjustable reading target checkpoint
+- Reading timetable defaults to 15 pages per day. The Adjust daily target dialog offers 5, 10, 15, 20, 25. EPUB uses reflowed sections, not print pages. Setting is stored in SQLite settings and included in snapshot backups.
+- The target is a planning heuristic, not a population average or a guarantee of competence or trading profits. Suggested routine: 15 pages on five days per week, review and application separately; reduce to 5–10 for dense technical work.
+- Commit d61fe94e implements the target; build and device validation pending. Existing settings are retained; no database migration required.
+- Next phase: implement opt-in verified book downloads to the archive, with size limits, cancellation, source/licence attribution and validation. Then learning objectives, review scheduling and mastery tracking. No automatic enrolment into Study.
