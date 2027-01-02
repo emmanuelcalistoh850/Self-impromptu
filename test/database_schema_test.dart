@@ -83,6 +83,6 @@ void main() {
     expect(migration, contains("'pushups_max'"));
     expect(migration, contains("'user_baseline'"));
     expect(migration, contains("20,'reps'"));
-    expect(migration, contains('ON CONFLICT(measurement_key,recorded_date)'));
+    expect(migration, contains('ON CONFLICT(metric_key,recorded_date)'));
   });
 }
