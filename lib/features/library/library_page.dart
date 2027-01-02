@@ -7,6 +7,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:path/path.dart' as p;
 import 'book_reader.dart';
+import 'book_progress_events.dart';
 import '../study/reading_timetable.dart' show readingCategories;
 import '../../core/database/app_database.dart';
 
@@ -20,7 +21,9 @@ class _LibraryPageState extends State<LibraryPage> {
   late Future<List<Map<String,Object?>>> books;
 
   @override
-  void initState(){super.initState();books=load();}
+  void initState(){super.initState();books=load();BookProgressEvents.changes.addListener(refresh);}
+  @override
+  void dispose(){BookProgressEvents.changes.removeListener(refresh);super.dispose();}
 
   Future<List<Map<String,Object?>>> load() async =>
     (await AppDatabase.instance.database).query('books',orderBy:'subject,title');
@@ -73,6 +76,7 @@ class _LibraryPageState extends State<LibraryPage> {
         rethrow;
       }
       refresh();
+      BookProgressEvents.notifyChanged();
       if(mounted){
         final rows=await load();
         final added=rows.where((b)=>b['relative_path']==name);
@@ -165,6 +169,7 @@ class _LibraryPageState extends State<LibraryPage> {
     try{
       await (await AppDatabase.instance.database).update('books',values,where:'id=?',whereArgs:[book['id']]);
       refresh();
+      BookProgressEvents.notifyChanged();
     }catch(e){error(e);}
   }
 
@@ -180,6 +185,7 @@ class _LibraryPageState extends State<LibraryPage> {
         }
       });
       refresh();
+      BookProgressEvents.notifyChanged();
     } catch(e){error(e);}
   }
 
@@ -200,6 +206,7 @@ class _LibraryPageState extends State<LibraryPage> {
       await db.delete('books',where:'id=?',whereArgs:[book['id']]);
       if(await file.exists())await file.delete();
       refresh();
+      BookProgressEvents.notifyChanged();
     }catch(e){error(e);}
   }
 
