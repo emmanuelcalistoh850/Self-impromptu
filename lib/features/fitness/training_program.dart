@@ -106,7 +106,8 @@ class TrainingProgram {
           durationSeconds:60,restSeconds:30,coachingCue:'Create distance and move away.'),
       ]);
   }
-  static TrainingSessionDefinition _recovery()=>const TrainingSessionDefinition(
+  static TrainingSessionDefinition _recovery(){
+    return const TrainingSessionDefinition(
     key:'recovery_mobility',title:'Recovery & mobility',
     focus:'Restore comfortable movement and support recovery.',duration:'15–25 min',
     safetyNote:'Stretch gently; never force range or push through pain.',
@@ -117,6 +118,7 @@ class TrainingProgram {
       ExercisePrescription(exerciseKey:'hamstring_mobility',name:'Hamstring stretch',sets:2,holdSeconds:30,restSeconds:15,coachingCue:'Hinge at hips; do not bounce.'),
       ExercisePrescription(exerciseKey:'calf_mobility',name:'Calf stretch',sets:2,holdSeconds:30,restSeconds:15,coachingCue:'Keep heel grounded as comfortable.'),
     ]);
+  }
   }
   static TrainingSessionDefinition _fullBody(int w){
     final sets=_v(w,3,4,4);
