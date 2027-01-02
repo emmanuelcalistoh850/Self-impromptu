@@ -122,7 +122,7 @@ jobs:
           STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          RELEASE_VERSION: ${{ inputs.version || '0.2.0' }}
+          RELEASE_VERSION: ${{ inputs.version || '0.2.1' }}
         run: |
           test -n "$KEYSTORE_BASE64" && test -n "$STORE_PASSWORD" && test -n "$KEY_PASSWORD" && test -n "$KEY_ALIAS" || { echo "Release signing secrets are required"; exit 1; }
           python3 - <<'PY'
