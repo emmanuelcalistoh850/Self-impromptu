@@ -4,7 +4,7 @@ import '../../core/database/app_database.dart';
 
 const readingCategories=<String>[
   'Quant','Civil Engineering','Electrical Engineering','Language','Religious Books',
-  'Science','History','Geography','Sexuality',
+  'Science','History','Geography','Sexuality','Life Skills','Manual Labour',
 ];
 
 /// One category per calendar day; categories without unfinished books are skipped.
