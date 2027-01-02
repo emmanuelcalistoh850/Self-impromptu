@@ -9,6 +9,9 @@ class CatalogueEntry {
 }
 
 const catalogueEntries = <CatalogueEntry>[
+  CatalogueEntry('Introductory Statistics 2e','Quant','Foundation','OpenStax','https://openstax.org/details/books/introductory-statistics-2e','Probability, sampling and inference; CC BY.'),
+  CatalogueEntry('Introductory Business Statistics 2e','Quant','Foundation','OpenStax','https://openstax.org/details/books/introductory-business-statistics-2e','Applied statistics and regression; CC BY.'),
+  CatalogueEntry('Principles of Microeconomics 3e','Quant','Beginner','OpenStax','https://openstax.org/details/books/principles-microeconomics-3e','Incentives, market structure and information; terms in edition.'),
   CatalogueEntry('Principles of Economics 3e','Quant','Beginner','OpenStax','https://openstax.org/details/books/principles-economics-3e','Economic incentives and market behaviour; CC BY.'),
   CatalogueEntry('Principles of Finance','Quant','Foundation','OpenStax','https://openstax.org/details/books/principles-finance','Finance foundations; CC BY.'),
   CatalogueEntry('Basic Blueprint Reading','Civil Engineering','Beginner','Open Oregon','https://open.umn.edu/opentextbooks/01/subjects/engineering','Engineering catalogue; verify edition and licence.'),
