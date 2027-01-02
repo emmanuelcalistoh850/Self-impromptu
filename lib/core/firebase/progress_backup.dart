@@ -13,7 +13,7 @@ class ProgressBackup {
   static const tables = [
     'study_sessions', 'books', 'habits', 'habit_logs', 'workouts',
     'sleep_logs', 'fitness_program_enrollments', 'fitness_program_sessions',
-    'fitness_exercise_logs', 'projects', 'tasks', 'subtasks', 'work_logs',
+    'fitness_exercise_logs', 'fitness_measurements', 'fitness_benchmarks', 'projects', 'tasks', 'subtasks', 'work_logs',
     'goals', 'milestones', 'journal', 'settings',
   ];
 
