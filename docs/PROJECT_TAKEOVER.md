@@ -54,3 +54,72 @@ Read this file and inspect PR #15 and its latest CI. Ask for missing access or u
 - Added .github/workflows/publish-release.yml: manually dispatched signed APK build and GitHub Release publication. It requires repository secrets ANDROID_KEYSTORE_BASE64, ANDROID_STORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD. The version input must match pubspec.yaml and the tag must not already exist. Workflow needs to be on the default branch before dispatch from GitHub UI. The release build includes Internet permission.
 - Before first release, establish and securely back up a persistent Android signing keystore; configure the four secrets privately. Never commit the keystore or passwords. Keep the same application ID and signing key for all future releases. The current debug APK may have a different signing key, so it cannot be assumed to update in place. Back up data before any migration; do not uninstall to bypass a conflict.
 - Release workflow is not yet validated on a device or with signing secrets. Next: merge reviewed changes, configure signing, run first signed release, test install and subsequent higher-version update on a test device, verify data retention and cloud recovery. No automatic release is published on every commit; release publication is an explicit action. Android requires user approval for sideloaded updates.
+
+## Study screening phase (branch study/reading-rotation, PR #16)
+- Reading timetable rotates unfinished books on successive category visits, one category per day; EPUB units are reflowed sections, not print pages. Future targets reflect current progress and are not a prediction of future completion.
+- Study planner shows weekly completed sessions and actual minutes, based on local completion date. Lifetime actual minutes exclude planned/reopened sessions.
+- Library preserves current page when total is unknown; new imports start uncategorised until assigned. EPUB labels distinguish sections.
+- Pending: CI on latest head, device testing, study outcomes/revision and mastery tracking, book binary recovery, curated catalogue. No release or device validation for this phase yet. Preserve existing user data and signing identity. Review PR #16 before merge.
+
+## Catalogue expansion checkpoint
+- Added Electrical Engineering to readingCategories (nine default categories); existing subject values and progress are unchanged. Library and timetable share this list. Empty categories do not enter the rotation.
+- Resource sourcing and level taxonomy are documented in docs/STUDY_CATALOGUE.md. This is a partial research inventory, not downloaded or imported books.
+- User wants a large free, legally accessible collection across all nine categories, classified from beginner to proficiency. Civil engineering remains beginner-focused; quant should emphasize market inefficiencies and strategy development, not ML. Sexuality should include medically accurate illustrated anatomy for both sexes, sexual response, sensation, stamina, control, communication and consent.
+- Next: complete title-by-title sourcing and license verification, implement a user-controlled downloadable catalogue with offline PDF/EPUB import and level metadata, then objectives and revision scheduling. Do not treat remote catalogue entries as active books before download/import. No paid services or large binary commits without approval.
+- Latest category change and catalogue notes are on PR #16; build and device validation still required. Check current head and Actions before release.
+
+## Archive / Study separation checkpoint
+- Database v8 adds books.in_study (0/1). Migration defaults existing books to 1 to preserve their current timetable membership; new imports explicitly start at 0. No book files are deleted by membership changes.
+- Library page is the archive, grouped by subject. Book actions add/remove from Study. Study planner has a Study books panel with an add-from-archive picker and reversible removal. The timetable filters on membership and excludes completed books. Study removal preserves the archive file and progress.
+- Progress shown as percentage and page X of Y when total is known; EPUB uses reflowed sections. Unknown totals cannot show an accurate page count until opened or entered.
+- Local archive backup includes the database and library files; cloud snapshots include membership metadata but not book files. Cloud restore currently requires exact schema version, so old v7 cloud snapshots cannot be restored by v8 without a migration. Local backup supports older SQLite schema upgrades. Do not claim cloud book recovery.
+- Remaining: in-app licensed download catalogue with level metadata, download validation and storage controls; extensive verified titles; objectives and spaced revision; tests for migration, membership, progress, timetable and backup. No actual free books downloaded yet. Downloaded files must enter archive only, never Study automatically.
+- PR #16 remains the working branch. Verify CI and device behavior before release; do not uninstall or clear data. Check current head and release version before publishing.
+
+## Catalogue discovery phase
+- Added lib/features/study/study_catalogue.dart and a Browse free study catalogue button in the archive. Search and category/level filters expose 12 curated source links across nine categories. Levels are preliminary, not a certification of content.
+- This is discovery only: external browser links, not direct downloads, licence verification, offline files or automatic import. Some links are directories/reviews; users must verify access and licence and manually import PDF/EPUB. Archive imports remain outside Study until explicitly added.
+- Daily study target remains 10 pages (EPUB: 10 reflowed sections). This is a conservative planning target, not an observed adult average. Technical reading may require fewer pages. At 10 pages/day, 30 days = 300 pages if reading daily.
+- Next: verify title-level licensing and direct file URLs; implement opt-in validated downloads into archive with progress, cancellation, size limits and error handling; add level metadata and migration, then revision and mastery. Do not automatically enrol downloaded books in Study.
+- Build, analyzer and device testing are pending for this phase. Check latest head and CI before release; no APK published by these changes.
+
+## Adjustable reading target checkpoint
+- Reading timetable defaults to 15 pages per day. The Adjust daily target dialog offers 5, 10, 15, 20, 25. EPUB uses reflowed sections, not print pages. Setting is stored in SQLite settings and included in snapshot backups.
+- The target is a planning heuristic, not a population average or a guarantee of competence or trading profits. Suggested routine: 15 pages on five days per week, review and application separately; reduce to 5–10 for dense technical work.
+- Commit d61fe94e implements the target; build and device validation pending. Existing settings are retained; no database migration required.
+- Next phase: implement opt-in verified book downloads to the archive, with size limits, cancellation, source/licence attribution and validation. Then learning objectives, review scheduling and mastery tracking. No automatic enrolment into Study.
+
+## Study waves checkpoint
+Wave 1 (partial screening): catalogue now labels book pages, directories and review pages and filters by destination type (commit 481f36d4). Classification is not a licence verification or a guarantee of a downloadable file. No new downloads or books installed. Existing 12 entries remain; source availability and rights need individual verification. Classification currently uses title matching; replace with explicit metadata when expanding catalogue. No device test performed.
+Next: inspect CI for current head; test filters and navigation on device. Wave 2: design bounded, cancellable PDF/EPUB download with explicit licence/source review, safe temporary files, validation and archive import; no automatic downloads. Later waves: objectives and chapter tracking, active recall, spaced repetition, mastery assessment, practical projects, analytics. Preserve archive/Study separation and existing progress. Update this handover after each wave.
+
+## Wave 2 — publisher PDF acquisition (2027-01-02)
+- Added BookDownloader and catalogue download dialog. Initial candidates: OpenStax Principles of Economics 3e and Principles of Finance. Publisher PDF URLs are allowlisted; actual HTTP availability and edition must be tested on device. No automatic download or bulk import.
+- User explicitly starts download; 100 MB cap, PDF header and length checks, temporary .part file, cancellation, cleanup, and archive-only insertion. No new schema. Existing books remain untouched. Downloaded books are not automatically added to Study.
+- Publisher licensing can differ by edition; retain publisher attribution and original PDF. Source pages: https://openstax.org/books/principles-economics-3e/pages/preface and https://openstax.org/books/principles-finance/pages/preface . Publisher terms may change; no blanket rights to redistribute.
+- Commits 10ed1495, da7489fb, 8ed889ca. Not built or device-tested. PDF signature check is not full integrity validation. Redirects rejected; test endpoint availability, cancellation, low storage, offline, repeated downloads and restore. Duplicate downloads currently allowed. No EPUB direct downloads yet. Book binaries remain excluded from cloud snapshots.
+- Next: inspect CI for latest head; test download and reading on Android, add duplicate prevention and expand verified catalogue. Then wave 3 objectives and chapter tracking. Release only after validation and version bump.
+
+## Wave 2b — quantitative catalogue expansion
+- Added Introductory Statistics 2e, Introductory Business Statistics 2e and Principles of Microeconomics 3e to the catalogue and publisher PDF download list. Total: 15 resources, 5 direct PDF candidates. Sources: OpenStax publisher PDFs; see edition terms and retain attribution. Download endpoints have not been tested on device.
+- Downloads go to Archive only, not Study. No book binaries were downloaded or bundled by this commit. No build/device validation yet. Existing 100 MB cap, duplicate limitation and publisher-only allowlist remain.
+- Next: expand engineering and market-behaviour titles; implement duplicate prevention and validate actual downloads before release.
+
+
+## Archive categorisation and timetable reset checkpoint (2027-01-02)
+- Archive import now asks the user to choose a category before selecting a PDF/EPUB. The chosen category is saved to `books.subject`; book metadata remains editable afterward.
+- Archive book cards now expose an explicit **Add to Study & reset timetable** action. Enrolling a book updates `books.in_study` and stores today's local date under `settings.study_rotation_start` in one SQLite transaction.
+- ReadingTimetable loads this rotation anchor and uses it as day zero, so the category rotation restarts when a book is added to Study. Existing progress, files and daily page target are preserved. Downloaded books remain Archive-only until the user explicitly enrols them.
+- Categories in the app currently include the original eight (Quant, Civil Engineering, Language, Religious Books, Science, History, Geography, Sexuality), plus Electrical Engineering and the later Life Skills and Manual Labour additions. Do not remove or silently rename categories without user approval.
+- Commits: a92125d (archive category selection + membership reset), 3e0f61e (timetable anchor), 98ed884 (visible enrolment action).
+- Validation: GitHub combined status currently reports no status checks for the latest commit; no Flutter build, analyzer run or Android device test has been completed. Test: import each file type, cancel category picker, verify category persisted, enrol/remove book, verify rotation restarts, preserve reading progress, and verify backups/sync.
+- Book collection: no actual PDF/EPUB binaries have yet been retrieved into this workspace or bundled. Search results and source URLs are not book files. A direct HTTP download attempt from this environment failed at DNS resolution; retry retrieval from a network-enabled environment before claiming books are collected. Do not package placeholder files or metadata as books.
+
+
+## Archive-only user import workflow (2027-01-02)
+- Removed the external Browse free study catalogue entry point from the Archive screen. The app no longer presents source links as if they were offline books.
+- Archive now presents **Add your own PDF / EPUB book**. Import flow: choose an existing reading category, select a local PDF/EPUB with Android file picker, copy it into the app's private library directory, create a local database record, then open metadata editing. Files remain available offline.
+- Category selection is explicit (cancel exits without importing); users can later edit title, author, category and progress. Users can add books of their own choice; no book binaries were retrieved or bundled by this change.
+- Existing Archive-to-Study action and rotation-anchor reset remain in place. Enrolling a book does not delete or reset its reading progress.
+- Commit a6edf5b removes the online catalogue UI; commit 63bd9ea adds explicit category choice.
+- Testing remains outstanding: Flutter format/analyze/build and Android device import/open/offline/restart tests. No release APK has been published.

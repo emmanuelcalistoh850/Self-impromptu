@@ -14,46 +14,55 @@ void main() {
   });
 
   test('Version 2 migration adds project task fields and subtasks', () {
-    final migration=AppDatabase.projectV2.join('\n');
-    expect(migration,contains("ALTER TABLE tasks ADD COLUMN priority"));
-    expect(migration,contains("ALTER TABLE projects ADD COLUMN notes"));
-    expect(migration,contains("CREATE TABLE subtasks"));
+    final migration = AppDatabase.projectV2.join('\n');
+    expect(migration, contains('ALTER TABLE tasks ADD COLUMN priority'));
+    expect(migration, contains('ALTER TABLE projects ADD COLUMN notes'));
+    expect(migration, contains('CREATE TABLE subtasks'));
   });
 
   test('Version 3 migration adds goal metadata and journal sections', () {
-    final migration=AppDatabase.goalsV3.join('\n');
-    expect(migration,contains("ALTER TABLE goals ADD COLUMN category"));
-    expect(migration,contains("CREATE TABLE milestones"));
-    expect(migration,contains("ALTER TABLE journal ADD COLUMN achievements"));
+    final migration = AppDatabase.goalsV3.join('\n');
+    expect(migration, contains('ALTER TABLE goals ADD COLUMN category'));
+    expect(migration, contains('CREATE TABLE milestones'));
+    expect(migration, contains('ALTER TABLE journal ADD COLUMN achievements'));
   });
 
   test('Version 4 migration adds constrained journal ratings', () {
-    final migration=AppDatabase.journalV4.join('\n');
-    expect(migration,contains("mood INTEGER CHECK(mood IS NULL OR mood BETWEEN 1 AND 5)"));
-    expect(migration,contains("productivity INTEGER CHECK(productivity IS NULL OR productivity BETWEEN 1 AND 5)"));
-  });
-  test('Version 5 migration adds study measurement and reading-page fields', () {
-    final migration=AppDatabase.studyLibraryV5.join('\n');
-    expect(migration,contains('ADD COLUMN actual_minutes'));
-    expect(migration,contains('ADD COLUMN completed_at'));
-    expect(migration,contains('ADD COLUMN total_pages'));
-    expect(migration,contains('ADD COLUMN current_page'));
-  });
-  test('Version 6 migration adds fitness metrics and habit targets', () {
-    final migration=AppDatabase.fitnessV6.join('\\n');
-    expect(migration,contains('target_days_per_week'));
-    expect(migration,contains('ADD COLUMN sets'));
-    expect(migration,contains('ADD COLUMN reps'));
-    expect(migration,contains('ADD COLUMN rounds'));
-    expect(migration,contains('ADD COLUMN intensity'));
-    expect(migration,contains('ADD COLUMN quality'));
-  });
-  test('Version 7 migration adds programming work-log context', () {
-    final migration=AppDatabase.programmingV7.join('\\n');
-    expect(migration,contains('ADD COLUMN task_id'));
-    expect(migration,contains('ADD COLUMN language'));
-    expect(migration,contains('ADD COLUMN description'));
-    expect(AppDatabase.schemaVersion,7);
+    final migration = AppDatabase.journalV4.join('\n');
+    expect(migration, contains('mood INTEGER CHECK(mood IS NULL OR mood BETWEEN 1 AND 5)'));
+    expect(migration, contains('productivity INTEGER CHECK(productivity IS NULL OR productivity BETWEEN 1 AND 5)'));
   });
 
+  test('Version 5 migration adds study measurement and reading-page fields', () {
+    final migration = AppDatabase.studyLibraryV5.join('\n');
+    expect(migration, contains('ADD COLUMN actual_minutes'));
+    expect(migration, contains('ADD COLUMN completed_at'));
+    expect(migration, contains('ADD COLUMN total_pages'));
+    expect(migration, contains('ADD COLUMN current_page'));
+  });
+
+  test('Version 6 migration adds fitness metrics and habit targets', () {
+    final migration = AppDatabase.fitnessV6.join('\n');
+    expect(migration, contains('target_days_per_week'));
+    expect(migration, contains('ADD COLUMN sets'));
+    expect(migration, contains('ADD COLUMN reps'));
+    expect(migration, contains('ADD COLUMN rounds'));
+    expect(migration, contains('ADD COLUMN intensity'));
+    expect(migration, contains('ADD COLUMN quality'));
+  });
+
+  test('Version 7 migration adds programming work-log context', () {
+    final migration = AppDatabase.programmingV7.join('\n');
+    expect(migration, contains('ADD COLUMN task_id'));
+    expect(migration, contains('ADD COLUMN language'));
+    expect(migration, contains('ADD COLUMN description'));
+  });
+
+  test('Version 8 migration adds archive and Study membership', () {
+    final migration = AppDatabase.studyArchiveV8.join('\n');
+    expect(migration, contains('ALTER TABLE books ADD COLUMN in_study'));
+    expect(migration, contains('DEFAULT 1'));
+    expect(migration, contains('CHECK(in_study IN (0,1))'));
+    expect(AppDatabase.schemaVersion, 8);
+  });
 }

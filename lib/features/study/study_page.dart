@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/widgets/app_widgets.dart';
 import 'reading_timetable.dart';
+import 'study_books.dart';
 import '../../core/database/app_database.dart';
 import '../../core/notifications/notification_service.dart';
 
@@ -13,6 +14,7 @@ class StudyPage extends StatefulWidget {
 
 class _StudyPageState extends State<StudyPage> {
   late Future<List<Map<String,Object?>>> sessions;
+  int timetableRevision=0;
 
   @override
   void initState(){super.initState();sessions=load();}
@@ -179,8 +181,18 @@ class _StudyPageState extends State<StudyPage> {
         final completed = rows.where((r) => r['status'] == 'completed').length;
         final actualMinutes = rows.fold<int>(
           0,
-          (sum, r) => sum + ((r['actual_minutes'] as num?)?.toInt() ?? 0),
+          (sum, r) => sum + (r['status'] == 'completed' ? ((r['actual_minutes'] as num?)?.toInt() ?? 0) : 0),
         );
+        final now = DateTime.now();
+        final weekStart = DateTime(now.year, now.month, now.day - now.weekday + 1);
+        final weekEnd = DateTime(now.year, now.month, now.day - now.weekday + 8);
+        final weekCompleted = rows.where((r) {
+          if (r['status'] != 'completed' || r['completed_at'] is! String) return false;
+          final date = DateTime.tryParse(r['completed_at'] as String)?.toLocal();
+          return date != null && !date.isBefore(weekStart) && date.isBefore(weekEnd);
+        }).toList();
+        final weekMinutes = weekCompleted.fold<int>(0,
+          (sum, r) => sum + ((r['actual_minutes'] as num?)?.toInt() ?? 0));
         return ListView(
           padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
           children: [
@@ -221,8 +233,27 @@ class _StudyPageState extends State<StudyPage> {
                 ),
               ),
             ],
+            const SizedBox(height: 12),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('This week', style: Theme.of(context).textTheme.titleMedium),
+                    const SizedBox(height: 8),
+                    Text('${weekCompleted.length} sessions completed · $weekMinutes actual minutes'),
+                    const SizedBox(height: 4),
+                    Text('Monday–Sunday · based on completion date',
+                      style: Theme.of(context).textTheme.bodySmall),
+                  ],
+                ),
+              ),
+            ),
             const SizedBox(height: 18),
-            const ReadingTimetable(),
+            StudyBooks(onChanged:(){if(mounted)setState(()=>timetableRevision++);}),
+            const SizedBox(height:12),
+            ReadingTimetable(key:ValueKey(timetableRevision)),
             const SizedBox(height: 18),
             AppSectionHeader(
               title: 'Study sessions',
@@ -281,7 +312,8 @@ class _StudyPageState extends State<StudyPage> {
                         ],
                       ),
                       Text(
-                        item['subject'] as String? ?? 'General study',
+                        (item['subject'] as String? ?? '').trim().isEmpty
+                            ? 'General study' : item['subject'] as String,
                         style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                           color: Theme.of(context).colorScheme.primary,
                           fontWeight: FontWeight.w600,

@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:sqflite/sqflite.dart' show ConflictAlgorithm;
 
 import '../../core/widgets/app_widgets.dart';
 import 'package:file_picker/file_picker.dart';
@@ -38,6 +39,17 @@ class _LibraryPageState extends State<LibraryPage> {
 
   Future<void> importBook() async {
     try{
+      final category=await showDialog<String>(context:context,builder:(ctx)=>SimpleDialog(
+        title:const Text('Choose archive category'),
+        children:[
+          for(final item in readingCategories)
+            SimpleDialogOption(
+              onPressed:()=>Navigator.pop(ctx,item),
+              child:Text(item),
+            ),
+        ],
+      ));
+      if(category==null)return;
       final result=await FilePicker.platform.pickFiles(type:FileType.custom,allowedExtensions:['pdf','epub']);
       if(result==null||result.files.isEmpty||result.files.single.path==null)return;
       final file=result.files.single;
@@ -50,9 +62,10 @@ class _LibraryPageState extends State<LibraryPage> {
         await (await AppDatabase.instance.database).insert('books',{
           'title':p.basenameWithoutExtension(file.name),
           'format':extension,
-          'subject':'Quant',
+          'subject':category,
           'relative_path':name,
           'progress':0.0,
+          'in_study':0,
           'current_page':0,
         });
       }catch(_){
@@ -99,7 +112,7 @@ class _LibraryPageState extends State<LibraryPage> {
           ),
           TextField(controller:subject,decoration:const InputDecoration(labelText:'Category (custom categories allowed)')),
           TextFormField(controller:totalPages,keyboardType:TextInputType.number,
-            decoration:const InputDecoration(labelText:'Total pages (optional)'),
+            decoration:InputDecoration(labelText:book['format']=='epub'?'Total sections (optional)':'Total pages (optional)'),
             validator:(v){if((v??'').trim().isEmpty)return null;final n=int.tryParse(v!);return n==null||n<1?'Enter a positive page count':null;},
             onChanged:(v){
               final total=int.tryParse(v);
@@ -107,7 +120,7 @@ class _LibraryPageState extends State<LibraryPage> {
               if(total!=null&&total>0&&current<=total)set(()=>progress=current/total);
             }),
           TextFormField(controller:currentPage,keyboardType:TextInputType.number,
-            decoration:const InputDecoration(labelText:'Current page'),
+            decoration:InputDecoration(labelText:book['format']=='epub'?'Current section':'Current page'),
             validator:(v){
               final n=int.tryParse(v??'');
               if(n==null||n<0)return 'Enter a non-negative page number';
@@ -141,7 +154,7 @@ class _LibraryPageState extends State<LibraryPage> {
               'author':author.text.trim(),
               'subject':subject.text.trim(),
               'total_pages':total,
-              'current_page':total==null?0:page,
+              'current_page':page,
               'progress':value,
             });
           },child:const Text('Save')),
@@ -153,6 +166,21 @@ class _LibraryPageState extends State<LibraryPage> {
       await (await AppDatabase.instance.database).update('books',values,where:'id=?',whereArgs:[book['id']]);
       refresh();
     }catch(e){error(e);}
+  }
+
+  Future<void> setStudy(Map<String,Object?> book, bool active) async {
+    try {
+      final db=await AppDatabase.instance.database;
+      await db.transaction((txn) async {
+        await txn.update('books', {'in_study':active?1:0},where:'id=?',whereArgs:[book['id']]);
+        if(active){
+          // Start a fresh deterministic rotation whenever a book enters Study.
+          await txn.insert('settings',{'key':'study_rotation_start','value':DateTime.now().toIso8601String().substring(0,10)},
+            conflictAlgorithm:ConflictAlgorithm.replace);
+        }
+      });
+      refresh();
+    } catch(e){error(e);}
   }
 
   Future<void> removeBook(Map<String,Object?> book) async {
@@ -204,8 +232,8 @@ class _LibraryPageState extends State<LibraryPage> {
           children: [
             const AppPageHeader(
               eyebrow: 'READ & LEARN',
-              title: 'Your reading shelf',
-              subtitle: 'Keep your books organised and continue where you left off.',
+              title: 'Book archive',
+              subtitle: 'All saved books, organised by category. Add books to Study separately.',
               icon: Icons.local_library_rounded,
             ),
             const SizedBox(height: 14),
@@ -239,14 +267,14 @@ class _LibraryPageState extends State<LibraryPage> {
             FilledButton.icon(
               onPressed: importBook,
               icon: const Icon(Icons.file_open_rounded),
-              label: const Text('Import PDF / EPUB'),
+              label: const Text('Add your own PDF / EPUB book'),
             ),
             const SizedBox(height: 18),
             if (rows.isEmpty)
               AppEmptyState(
                 icon: Icons.menu_book_rounded,
                 title: 'Your library is empty',
-                message: 'Import a PDF or EPUB. Your files and reading progress are stored locally.',
+                message: 'Choose a category, then add any PDF or EPUB book from your device. Books are saved for offline reading.',
                 actionLabel: 'Import a book',
                 onAction: importBook,
               ),
@@ -303,12 +331,14 @@ class _LibraryPageState extends State<LibraryPage> {
                                 onSelected: (v) {
                                   if (v == 'edit') editBook(book);
                                   if (v == 'open') openBook(book);
+                                  if (v == 'study') setStudy(book,book['in_study']!=1);
                                   if (v == 'remove') removeBook(book);
                                 },
-                                itemBuilder: (_) => const [
-                                  PopupMenuItem(value: 'open', child: Text('Open file')),
-                                  PopupMenuItem(value: 'edit', child: Text('Edit details / progress')),
-                                  PopupMenuItem(value: 'remove', child: Text('Remove book')),
+                                itemBuilder: (_) => [
+                                  const PopupMenuItem(value: 'open', child: Text('Open file')),
+                                  PopupMenuItem(value:'study',child:Text(book['in_study']==1?'Remove from Study':'Add to Study')),
+                                  const PopupMenuItem(value: 'edit', child: Text('Edit details / progress')),
+                                  const PopupMenuItem(value: 'remove', child: Text('Delete from archive')),
                                 ],
                               ),
                             ],
@@ -317,10 +347,12 @@ class _LibraryPageState extends State<LibraryPage> {
                           Row(
                             children: [
                               AppStatusChip(label: (book['format'] as String).toUpperCase()),
+                              const SizedBox(width:6),
+                              if(book['in_study']==1) const AppStatusChip(label:'In Study'),
                               const Spacer(),
                               Text(
                                 (book['total_pages'] as int? ?? 0) > 0
-                                    ? '${book['current_page']} / ${book['total_pages']} pages'
+                                    ? '${((book['progress'] as num)*100).round()}% · ${book['format']=='epub'?'Section':'Page'} ${book['current_page']} of ${book['total_pages']}'
                                     : '${((book['progress'] as num) * 100).round()}% complete',
                                 style: Theme.of(context).textTheme.bodySmall,
                               ),
@@ -335,6 +367,15 @@ class _LibraryPageState extends State<LibraryPage> {
                               minHeight: 6,
                             ),
                           ),
+                          if(book['in_study']!=1)
+                            Align(
+                              alignment:Alignment.centerRight,
+                              child:TextButton.icon(
+                                onPressed:()=>setStudy(book,true),
+                                icon:const Icon(Icons.playlist_add_rounded),
+                                label:const Text('Add to Study & reset timetable'),
+                              ),
+                            ),
                         ],
                       ),
                     ),
