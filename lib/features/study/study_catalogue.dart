@@ -22,6 +22,27 @@ const catalogueEntries = <CatalogueEntry>[
   CatalogueEntry('Introduction to Human Sexuality 2e','Sexuality','Beginner','Open Oregon','https://openoregon.pressbooks.pub/introtohumansexuality2e/','Sexual health and human sexuality; verify licence.'),
 ];
 
+/// Destination classification only; it does not establish a download licence.
+enum CatalogueSourceType { bookPage, directory, review }
+
+CatalogueSourceType sourceType(CatalogueEntry entry) {
+  const directories = {
+    'Basic Blueprint Reading', 'DC Electrical Circuit Analysis',
+    'Spanish learning resources',
+  };
+  if (directories.contains(entry.title)) return CatalogueSourceType.directory;
+  if (entry.title == 'Six Ways of Being Religious') return CatalogueSourceType.review;
+  return CatalogueSourceType.bookPage;
+}
+
+String sourceTypeLabel(CatalogueSourceType type) {
+  switch (type) {
+    case CatalogueSourceType.bookPage: return 'Book page';
+    case CatalogueSourceType.directory: return 'Resource directory';
+    case CatalogueSourceType.review: return 'Review page';
+  }
+}
+
 class StudyCataloguePage extends StatefulWidget {
   const StudyCataloguePage({super.key});
   @override
@@ -29,7 +50,7 @@ class StudyCataloguePage extends StatefulWidget {
 }
 
 class _StudyCataloguePageState extends State<StudyCataloguePage> {
-  String category='All', level='All', search='';
+  String category='All', level='All', search='', sourceFilter='All';
   Future<void> open(CatalogueEntry entry) async {
     final uri=Uri.parse(entry.url);
     try {
@@ -46,6 +67,7 @@ class _StudyCataloguePageState extends State<StudyCataloguePage> {
     const levels=['Beginner','Foundation','Intermediate','Advanced','Proficiency'];
     final entries=catalogueEntries.where((e)=>
       (category=='All'||e.category==category)&&(level=='All'||e.level==level)&&
+      (sourceFilter=='All'||sourceTypeLabel(sourceType(e))==sourceFilter)&&
       ('${e.title} ${e.category} ${e.source}'.toLowerCase().contains(search.toLowerCase().trim()))).toList();
     return Scaffold(
       appBar:AppBar(title:const Text('Free study catalogue')),
@@ -57,11 +79,14 @@ class _StudyCataloguePageState extends State<StudyCataloguePage> {
           items:[for(final c in ['All',...categories])DropdownMenuItem(value:c,child:Text(c))],onChanged:(v){if(v!=null)setState(()=>category=v);}),
         DropdownButtonFormField<String>(value:level,decoration:const InputDecoration(labelText:'Level'),
           items:[for(final l in ['All',...levels])DropdownMenuItem(value:l,child:Text(l))],onChanged:(v){if(v!=null)setState(()=>level=v);}),
+        DropdownButtonFormField<String>(value:sourceFilter,decoration:const InputDecoration(labelText:'Source type'),
+          items:[for(final t in ['All',...CatalogueSourceType.values.map(sourceTypeLabel)])DropdownMenuItem(value:t,child:Text(t))],
+          onChanged:(v){if(v!=null)setState(()=>sourceFilter=v);}),
         const SizedBox(height:12),
         Text('${entries.length} resources'),
         if(entries.isEmpty)const Padding(padding:EdgeInsets.all(16),child:Text('No matching resources. Try another filter.')),
         for(final e in entries)Card(child:ListTile(
-          title:Text(e.title),subtitle:Text('${e.category} · ${e.level}\n${e.source}\n${e.note}'),
+          title:Text(e.title),subtitle:Text('${e.category} · ${e.level}\n${e.source} · ${sourceTypeLabel(sourceType(e))}\n${e.note}'),
           isThreeLine:true,trailing:const Icon(Icons.open_in_new),onTap:()=>open(e))),
       ]),
     );
