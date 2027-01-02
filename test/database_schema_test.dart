@@ -73,4 +73,16 @@ void main() {
     expect(migration, contains('CREATE TABLE fitness_exercise_logs'));
     expect(migration, contains('ALTER TABLE workouts ADD COLUMN fitness_session_id'));
   });
+
+  test('Version 10 migration adds measurements and benchmarks with one user baseline', () {
+    final migration = AppDatabase.fitnessProgressV10.join('\\n');
+    expect(AppDatabase.schemaVersion, 10);
+    expect(migration, contains('CREATE TABLE fitness_measurements'));
+    expect(migration, contains('idx_fitness_weight_week'));
+    expect(migration, contains('CREATE TABLE fitness_benchmarks'));
+    expect(migration, contains("'pushups_max'"));
+    expect(migration, contains("'user_baseline'"));
+    expect(migration, contains("20,'reps'"));
+    expect(migration, contains('ON CONFLICT(measurement_key,recorded_date)'));
+  });
 }
