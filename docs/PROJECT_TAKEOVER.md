@@ -144,3 +144,13 @@ Next: inspect CI for current head; test filters and navigation on device. Wave 2
 - Initial CI run 53284619082 / Android build run 53284618995 failed analysis because the first notifier implementation called protected `notifyListeners` from a static method. Corrected by encapsulating the call in an instance method on the ChangeNotifier subclass (commit 3fa994e). Later runs were superseded by newer commits; check the latest PR head for final results.
 - Remaining validation: test PDF page count detection, PDF pinch/page navigation, EPUB swipe and resume, Archive/Study/timetable refresh, read-ahead carry-forward, app restart and offline use on Android. Do not publish a release until checks pass and version code is incremented.
 - Next module after Study: screen and implement the Exercise and Defence session. Audit existing fitness/session data first; avoid creating a parallel tracker if the existing workouts module can be extended.
+
+
+## Fitness & Exercise/Defence expansion — Wave 1 audit (2027-01-02)
+- Study PR #17 was squash-merged to main at `a69313e0bb6cfa5c25b7dcfa8d55af6eb0b7b7d6`. Latest PR head passed the GitHub Actions Android debug build. PDF/EPUB and timetable behaviour still require Android device validation.
+- Fitness audit: existing implementation is `lib/features/fitness/fitness_page.dart`; it already provides an editable seven-day plan, generic workout CRUD, sleep history and intensity/volume fields. It is not yet a structured 12-week training engine and does not have dated body measurements, test history or fitness-specific trend charts.
+- SQLite schema is v8. Existing workout/sleep/habit data must remain intact. Local ZIP backup archives the DB; cloud progress sync has an explicit table allowlist in `lib/core/firebase/progress_backup.dart`. Any future fitness tables must be added to cloud upload/restore and backup validation, not just SQLite.
+- Home and More currently open Fitness as a standalone route; preserve that navigation pattern unless a tested navigation improvement is justified.
+- Detailed requirements, proposed v9 schema, migration/sync rules, safety constraints, wave plan and acceptance criteria: `docs/fitness-module-plan.md`.
+- User-provided starting benchmark is 20 consecutive clean push-ups. Weekly body weight is user-entered; no future values or sample progress are to be seeded. Other measurements/benchmarks remain empty until recorded.
+- Wave 1 plan is documentation only; no Fitness application code or database schema has been changed yet. Next: implement Wave 2 versioned programme definitions and exercise catalogue, then session execution. Do not claim Android device validation until performed.
