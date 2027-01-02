@@ -38,8 +38,12 @@ void main(){
    }}
   });
   test('no hanging exercise is prescribed',(){
-   final keys=[for(var w=1;w<=12;w++)for(var d=1;d<=7)
-    ...TrainingProgram.sessionFor(w,d).exercises.map((e)=>e.exerciseKey)];
+   final keys=<String>[];
+   for(var w=1;w<=12;w++){
+    for(var d=1;d<=7){
+     keys.addAll(TrainingProgram.sessionFor(w,d).exercises.map((e)=>e.exerciseKey));
+    }
+   }
    expect(keys, isNot(contains('dead_hang')));
   });
  });
