@@ -212,3 +212,10 @@ Next: inspect CI for current head; test filters and navigation on device. Wave 2
 - Added a unit test for Monday-based week grouping. CI must validate analyzer, all tests and Android debug build before merge.
 - Wave 5 specialist review roles: Flutter data-visualization engineer (chart legibility/responsiveness), SQLite/data analyst (query correctness and truthful aggregation), accessibility reviewer (textual values/empty states), QA engineer (empty/single/multiple data cases), release engineer (dependency and build impact).
 - Follow-up: test on narrow Android screen; verify chart rendering with zero, one and multiple records; verify weight unit/precision and benchmark units; verify weekly consistency excludes unlogged days and groups across year boundaries; compare chart points with raw SQLite rows; perform on-device visual and performance check. No physical-device testing claimed.
+
+
+## Wave 6 implementation notes
+
+Offline movement sequences integrated into exercise guide; schematic illustrations for squat, push-up and forearm plank only. Other exercises retain text cues. Illustrations are schematic, not a substitute for technique guidance. Follow-up: validate visual legibility and accuracy on device; expand remaining poses. Roles: biomechanics reviewer, visual learning designer, Flutter engineer, QA.
+
+CI validation and integration pending. Physical-device validation pending.
