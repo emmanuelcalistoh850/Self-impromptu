@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:sqflite/sqflite.dart' show ConflictAlgorithm;
 import '../../core/database/app_database.dart';
 
 const readingCategories=<String>[
@@ -14,8 +15,41 @@ class ReadingTimetable extends StatefulWidget {
 }
 class _ReadingTimetableState extends State<ReadingTimetable> {
   late Future<List<Map<String,Object?>>> books;
+  int dailyTarget=15;
+  static const targetKey='study_daily_target';
+  static const targets=[5,10,15,20,25];
+
+  Future<void> loadTarget() async {
+    try {
+      final db=await AppDatabase.instance.database;
+      final rows=await db.query('settings',where:'key=?',whereArgs:[targetKey]);
+      final value=rows.isEmpty?null:int.tryParse(rows.first['value'] as String);
+      if(mounted&&targets.contains(value))setState(()=>dailyTarget=value!);
+    } catch(e) {
+      if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Could not load reading target: $e')));
+    }
+  }
+
+  Future<void> changeTarget() async {
+    final selected=await showDialog<int>(context:context,builder:(ctx)=>AlertDialog(
+      title:const Text('Daily reading target'),
+      content:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[
+        const Text('Pages per day; EPUB uses reflowed sections instead. Choose a sustainable target.'),
+        for(final n in targets)ListTile(title:Text('$n per day'),trailing:n==dailyTarget?const Icon(Icons.check):null,onTap:()=>Navigator.pop(ctx,n)),
+      ]),
+      actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Cancel'))],
+    ));
+    if(selected==null)return;
+    try {
+      final db=await AppDatabase.instance.database;
+      await db.insert('settings',{'key':targetKey,'value':'$selected'},conflictAlgorithm:ConflictAlgorithm.replace);
+      if(mounted)setState(()=>dailyTarget=selected);
+    } catch(e) {
+      if(mounted)ScaffoldMessenger.of(context).showSnackBar(SnackBar(content:Text('Could not save reading target: $e')));
+    }
+  }
   @override
-  void initState(){super.initState();books=load();}
+  void initState(){super.initState();books=load();loadTarget();}
   Future<List<Map<String,Object?>>> load() async =>
     (await AppDatabase.instance.database).query('books',orderBy:'id ASC');
   void refresh(){if(mounted)setState(()=>books=load());}
@@ -44,7 +78,8 @@ class _ReadingTimetableState extends State<ReadingTimetable> {
       return Card(child:Padding(padding:const EdgeInsets.all(16),child:Column(
         crossAxisAlignment:CrossAxisAlignment.start,children:[
           Text('Reading timetable',style:Theme.of(context).textTheme.titleLarge),
-          const Text('Up to 10 pages or sections per day · one category per day'),
+          Text('Up to $dailyTarget pages or sections per day · one category per day'),
+          TextButton.icon(onPressed:changeTarget,icon:const Icon(Icons.tune),label:const Text('Adjust daily target')),
           const SizedBox(height:12),
           if(categories.isEmpty)
             const Text('Add an unfinished archive book to Study to generate your timetable.')
@@ -60,7 +95,7 @@ class _ReadingTimetableState extends State<ReadingTimetable> {
                 final book=categoryBooks[visit%categoryBooks.length];
                 final current=(book['current_page'] as num?)?.toInt()??0;
                 final total=(book['total_pages'] as num?)?.toInt();
-                final end=total==null?current+10:(current+10).clamp(0,total);
+                final end=total==null?current+dailyTarget:(current+dailyTarget).clamp(0,total);
                 final unit=book['format']=='epub'?'sections':'pages';
                 return ListTile(
                   contentPadding:EdgeInsets.zero,
