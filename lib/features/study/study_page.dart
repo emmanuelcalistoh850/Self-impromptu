@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/widgets/app_widgets.dart';
 import 'reading_timetable.dart';
+import 'study_books.dart';
 import '../../core/database/app_database.dart';
 import '../../core/notifications/notification_service.dart';
 
@@ -13,6 +14,7 @@ class StudyPage extends StatefulWidget {
 
 class _StudyPageState extends State<StudyPage> {
   late Future<List<Map<String,Object?>>> sessions;
+  int timetableRevision=0;
 
   @override
   void initState(){super.initState();sessions=load();}
@@ -249,7 +251,9 @@ class _StudyPageState extends State<StudyPage> {
               ),
             ),
             const SizedBox(height: 18),
-            const ReadingTimetable(),
+            StudyBooks(onChanged:(){if(mounted)setState(()=>timetableRevision++);}),
+            const SizedBox(height:12),
+            ReadingTimetable(key:ValueKey(timetableRevision)),
             const SizedBox(height: 18),
             AppSectionHeader(
               title: 'Study sessions',
