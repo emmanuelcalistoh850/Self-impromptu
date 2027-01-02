@@ -6,6 +6,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:path/path.dart' as p;
 import 'book_reader.dart';
+import '../study/study_catalogue.dart';
 import '../study/reading_timetable.dart' show readingCategories;
 import '../../core/database/app_database.dart';
 
@@ -244,6 +245,14 @@ class _LibraryPageState extends State<LibraryPage> {
                 style: Theme.of(context).textTheme.bodySmall,
               ),
             ),
+            OutlinedButton.icon(
+              onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                builder: (_) => const StudyCataloguePage(),
+              )),
+              icon: const Icon(Icons.travel_explore_rounded),
+              label: const Text('Browse free study catalogue'),
+            ),
+            const SizedBox(height: 8),
             FilledButton.icon(
               onPressed: importBook,
               icon: const Icon(Icons.file_open_rounded),
