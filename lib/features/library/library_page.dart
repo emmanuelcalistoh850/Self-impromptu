@@ -1,3 +1,4 @@
+import 'epub_units.dart';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:sqflite/sqflite.dart' show ConflictAlgorithm;
@@ -52,8 +53,7 @@ class _LibraryPageState extends State<LibraryPage> {
       for(final chapter in chapters){
         final text=html.parse(chapter.HtmlContent??'').body?.text.trim()??'';
         if(text.isNotEmpty){
-          final words=text.split(RegExp(r'\\s+'));
-          count+=(words.length/350).ceil();
+          count+=epubReadingUnits(text);
         }
         collect(chapter.SubChapters);
       }
