@@ -119,7 +119,6 @@ class TrainingProgram {
       ExercisePrescription(exerciseKey:'calf_mobility',name:'Calf stretch',sets:2,holdSeconds:30,restSeconds:15,coachingCue:'Keep heel grounded as comfortable.'),
     ]);
   }
-  }
   static TrainingSessionDefinition _fullBody(int w){
     final sets=_v(w,3,4,4);
     return TrainingSessionDefinition(key:'full_body',title:'Full-body strength',
