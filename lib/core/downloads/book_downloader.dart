@@ -17,6 +17,15 @@ const reviewedDownloads = <BookDownload>[
   BookDownload('Principles of Finance','Quant',
     'https://assets.openstax.org/oscms-prodcms/media/documents/PrinciplesofFinance-WEB.pdf',
     'OpenStax / Rice University · publisher PDF; terms inside edition'),
+  BookDownload('Introductory Statistics 2e','Quant',
+    'https://assets.openstax.org/oscms-prodcms/media/documents/Introductory_Statistics_2e_-_WEB.pdf',
+    'OpenStax / Rice University · CC BY 4.0'),
+  BookDownload('Introductory Business Statistics 2e','Quant',
+    'https://assets.openstax.org/oscms-prodcms/media/documents/Introductory_Business_Statistics_2e_-_WEB.pdf',
+    'OpenStax / Rice University · CC BY 4.0'),
+  BookDownload('Principles of Microeconomics 3e','Quant',
+    'https://assets.openstax.org/oscms-prodcms/media/documents/Microeconomics3e-WEB.pdf',
+    'OpenStax / Rice University · terms in edition'),
 ];
 
 /// One download per instance. Cancellation closes the connection; partial files
