@@ -99,3 +99,8 @@ Next: inspect CI for current head; test filters and navigation on device. Wave 2
 - Publisher licensing can differ by edition; retain publisher attribution and original PDF. Source pages: https://openstax.org/books/principles-economics-3e/pages/preface and https://openstax.org/books/principles-finance/pages/preface . Publisher terms may change; no blanket rights to redistribute.
 - Commits 10ed1495, da7489fb, 8ed889ca. Not built or device-tested. PDF signature check is not full integrity validation. Redirects rejected; test endpoint availability, cancellation, low storage, offline, repeated downloads and restore. Duplicate downloads currently allowed. No EPUB direct downloads yet. Book binaries remain excluded from cloud snapshots.
 - Next: inspect CI for latest head; test download and reading on Android, add duplicate prevention and expand verified catalogue. Then wave 3 objectives and chapter tracking. Release only after validation and version bump.
+
+## Wave 2b — quantitative catalogue expansion
+- Added Introductory Statistics 2e, Introductory Business Statistics 2e and Principles of Microeconomics 3e to the catalogue and publisher PDF download list. Total: 15 resources, 5 direct PDF candidates. Sources: OpenStax publisher PDFs; see edition terms and retain attribution. Download endpoints have not been tested on device.
+- Downloads go to Archive only, not Study. No book binaries were downloaded or bundled by this commit. No build/device validation yet. Existing 100 MB cap, duplicate limitation and publisher-only allowlist remain.
+- Next: expand engineering and market-behaviour titles; implement duplicate prevention and validate actual downloads before release.
