@@ -195,3 +195,10 @@ Next: inspect CI for current head; test filters and navigation on device. Wave 2
 - Schema v10 migration is applied in both fresh database creation and upgrade paths. Local backup validation requires the v10 tables; cloud snapshot upload/restore table allowlist includes them. Cloud restore remains exact-schema only; v9 snapshots are not auto-upgraded.
 - Added unit tests for measurement ranges, benchmark ranges and Monday-based weekly weight anchoring, plus schema assertions. PR #20: https://github.com/emmanuelcalistoh850/Self-impromptu/pull/20. Latest head at initial CI submission: `5678b392c32b2fefe1117f49eeb9fb6663d85a73`; Flutter checks and Android debug build were queued/running. Do not merge until both finish successfully on the latest PR head.
 - Wave 4 follow-up: verify upgrade from a populated v9 database and fresh install; confirm baseline is inserted once; verify same-week weight duplicate rejection and edits; test waist and benchmark history; create/inspect local backup and restore; verify cloud upload/restore under schema v10; check narrow Android layouts. No physical-device validation has been performed in this implementation session.
+
+
+## Wave 4 review correction — cloud restore ordering
+- Code review identified a foreign-key ordering issue in the cloud restore table list: completed legacy workout rows can reference structured fitness sessions, so enrolments and sessions must be restored before workouts.
+- Reordered `ProgressBackup.tables` to insert parent rows before dependent rows; reverse-order deletion now removes dependent exercise logs/workouts before their session/enrolment parents.
+- CI initially caught a stale schema test expecting version 9 after the v10 migration. Updated the test to assert schema version 10 and fixed the migration SQL assertion separator.
+- Latest candidate commit: `325b72aa021c46e74012b78744f20a4c0c318210`. Validation is running against this exact head; do not merge until both workflows complete successfully.
