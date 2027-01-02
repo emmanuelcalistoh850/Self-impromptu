@@ -16,7 +16,7 @@ class _StudyBooksState extends State<StudyBooks> {
     (await AppDatabase.instance.database).query('books',orderBy:'subject,title');
   @override
   void initState(){super.initState();books=load();BookProgressEvents.changes.addListener(_onBooksChanged);}
-  void _onBooksChanged(){refresh();widget.onChanged?.call();}
+  void _onBooksChanged(){refresh();}
   @override
   void dispose(){BookProgressEvents.changes.removeListener(_onBooksChanged);super.dispose();}
   void refresh(){if(mounted)setState(()=>books=load());}
