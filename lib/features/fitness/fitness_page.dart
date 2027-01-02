@@ -8,6 +8,7 @@ import '../../core/database/app_database.dart';
 import 'training_program_card.dart';
 import 'fitness_progress_card.dart';
 import 'fitness_progress_dashboard.dart';
+import 'recovery_guide.dart';
 
 String dayKey(DateTime d) => '${d.year.toString().padLeft(4,'0')}-${d.month.toString().padLeft(2,'0')}-${d.day.toString().padLeft(2,'0')}';
 
@@ -626,7 +627,10 @@ class _FitnessPageState extends State<FitnessPage> {
                 if (!sleepSnapshot.hasData) {
                   return const AppLoadingState(message: 'Loading sleep history…');
                 }
-                return _sleepHistory(sleepSnapshot.data!);
+                return Column(children: [
+                  _sleepHistory(sleepSnapshot.data!),
+                  RecoveryGuide(sleepLogs: sleepSnapshot.data!),
+                ]);
               },
             ),
           ],
