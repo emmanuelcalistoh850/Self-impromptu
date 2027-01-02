@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'exercise_library.dart';
 import 'training_program.dart';
+import 'fitness_session_runner.dart';
 
 /// Read-only programme preview. Session execution and enrolment persistence are
 /// delivered in the next wave; this widget never marks work as completed.
@@ -63,6 +64,13 @@ class _TrainingProgramCardState extends State<TrainingProgramCard>{
             ),
           Padding(padding:const EdgeInsets.fromLTRB(16,0,16,14),
             child:Text(today.safetyNote,style:Theme.of(context).textTheme.bodySmall)),
+          if(today.exercises.isNotEmpty)
+            Padding(padding:const EdgeInsets.fromLTRB(16,0,16,14),
+              child:FilledButton.icon(
+                onPressed:()=>_openSession(context,today),
+                icon:const Icon(Icons.play_arrow_rounded),
+                label:const Text('Start today’s workout'),
+              )),
         ],
       )),
       Card(child:ExpansionTile(
@@ -86,6 +94,14 @@ class _TrainingProgramCardState extends State<TrainingProgramCard>{
           )],
       )),
     ]);
+  }
+
+  Future<void> _openSession(BuildContext context,TrainingSessionDefinition session)async{
+    await showModalBottomSheet<bool>(
+      context:context,isScrollControlled:true,useSafeArea:true,
+      builder:(_)=>FractionallySizedBox(heightFactor:0.92,
+        child:FitnessSessionRunner(definition:session,week:selectedWeek)),
+    );
   }
   void _showGuide(BuildContext context,String key){
     final guide=ExerciseLibrary.find(key);
