@@ -9,6 +9,10 @@ class CatalogueEntry {
 }
 
 const catalogueEntries = <CatalogueEntry>[
+  CatalogueEntry('Building Maintenance & Construction','Manual Labour','Beginner','University of Hawaii','https://pressbooks-dev.oer.hawaii.edu/buildingmaintenance/','Clifford Rutherford; tools, maintenance and shop safety; CC BY 4.0.'),
+  CatalogueEntry('Common Hand Tools and Their Uses','Manual Labour','Beginner','BCcampus','https://collection.bccampus.ca/textbook/BzEe9fcq/','Camosun College; trade tools; CC BY 4.0 except where noted.'),
+  CatalogueEntry('Basic Carpentry - Materials, Tools and Techniques','Manual Labour','Beginner','UNIDO','https://www.unido.org/learning-resources/basic-carpentry-materials-tools-and-techniques','Vocational training manual; access and download terms vary.'),
+  CatalogueEntry('Principles of Management','Life Skills','Foundation','OpenStax','https://openstax.org/details/books/principles-management','Planning, leadership and decision-making.'),
   CatalogueEntry('Psychology 2e','Sexuality','Foundation','OpenStax','https://openstax.org/details/books/psychology-2e','Human behaviour, relationships and sexuality; broader psychology.'),
   CatalogueEntry('Lifespan Development','Sexuality','Beginner','OpenStax','https://openstax.org/details/books/lifespan-development','Development across the lifespan; includes sexuality.'),
   CatalogueEntry('College Success','Life Skills','Beginner','OpenStax','https://openstax.org/details/books/college-success','Study habits, communication and time management.'),
