@@ -376,6 +376,15 @@ class _LibraryPageState extends State<LibraryPage> {
                               minHeight: 6,
                             ),
                           ),
+                          if(book['in_study']!=1)
+                            Align(
+                              alignment:Alignment.centerRight,
+                              child:TextButton.icon(
+                                onPressed:()=>setStudy(book,true),
+                                icon:const Icon(Icons.playlist_add_rounded),
+                                label:const Text('Add to Study & reset timetable'),
+                              ),
+                            ),
                         ],
                       ),
                     ),
