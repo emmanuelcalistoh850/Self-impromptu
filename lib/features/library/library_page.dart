@@ -40,15 +40,15 @@ class _LibraryPageState extends State<LibraryPage> {
 
   Future<void> importBook() async {
     try{
-      final category=await showDialog<String>(context:context,builder:(ctx)=>AlertDialog(
+      final category=await showDialog<String>(context:context,builder:(ctx)=>SimpleDialog(
         title:const Text('Choose archive category'),
-        content:DropdownButtonFormField<String>(
-          value:readingCategories.first,
-          decoration:const InputDecoration(labelText:'Book category'),
-          items:[for(final item in readingCategories)DropdownMenuItem(value:item,child:Text(item))],
-          onChanged:(value){if(value!=null)Navigator.pop(ctx,value);},
-        ),
-        actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Cancel'))],
+        children:[
+          for(final item in readingCategories)
+            SimpleDialogOption(
+              onPressed:()=>Navigator.pop(ctx,item),
+              child:Text(item),
+            ),
+        ],
       ));
       if(category==null)return;
       final result=await FilePicker.platform.pickFiles(type:FileType.custom,allowedExtensions:['pdf','epub']);
