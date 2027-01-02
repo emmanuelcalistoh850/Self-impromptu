@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:sqflite/sqflite.dart' show ConflictAlgorithm;
 
 import '../../core/widgets/app_widgets.dart';
 import 'package:file_picker/file_picker.dart';
@@ -39,6 +40,17 @@ class _LibraryPageState extends State<LibraryPage> {
 
   Future<void> importBook() async {
     try{
+      final category=await showDialog<String>(context:context,builder:(ctx)=>AlertDialog(
+        title:const Text('Choose archive category'),
+        content:DropdownButtonFormField<String>(
+          value:readingCategories.first,
+          decoration:const InputDecoration(labelText:'Book category'),
+          items:[for(final item in readingCategories)DropdownMenuItem(value:item,child:Text(item))],
+          onChanged:(value){if(value!=null)Navigator.pop(ctx,value);},
+        ),
+        actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('Cancel'))],
+      ));
+      if(category==null)return;
       final result=await FilePicker.platform.pickFiles(type:FileType.custom,allowedExtensions:['pdf','epub']);
       if(result==null||result.files.isEmpty||result.files.single.path==null)return;
       final file=result.files.single;
@@ -51,7 +63,7 @@ class _LibraryPageState extends State<LibraryPage> {
         await (await AppDatabase.instance.database).insert('books',{
           'title':p.basenameWithoutExtension(file.name),
           'format':extension,
-          'subject':'',
+          'subject':category,
           'relative_path':name,
           'progress':0.0,
           'in_study':0,
@@ -159,7 +171,15 @@ class _LibraryPageState extends State<LibraryPage> {
 
   Future<void> setStudy(Map<String,Object?> book, bool active) async {
     try {
-      await (await AppDatabase.instance.database).update('books', {'in_study':active?1:0},where:'id=?',whereArgs:[book['id']]);
+      final db=await AppDatabase.instance.database;
+      await db.transaction((txn) async {
+        await txn.update('books', {'in_study':active?1:0},where:'id=?',whereArgs:[book['id']]);
+        if(active){
+          // Start a fresh deterministic rotation whenever a book enters Study.
+          await txn.insert('settings',{'key':'study_rotation_start','value':DateTime.now().toIso8601String().substring(0,10)},
+            conflictAlgorithm:ConflictAlgorithm.replace);
+        }
+      });
       refresh();
     } catch(e){error(e);}
   }
