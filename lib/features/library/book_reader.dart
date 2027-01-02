@@ -55,7 +55,7 @@ class _BookReaderState extends State<BookReader> {
           for(final chapter in chapters){
             final text=html.parse(chapter.HtmlContent??'').body?.text.trim()??'';
             if(text.isNotEmpty){
-              final words=text.split(RegExp(r'\\s+'));
+              final words=text.split(RegExp(r'\s+'));
               for(var i=0;i<words.length;i+=350){
                 final end=(i+350<words.length)?i+350:words.length;
                 chunks.add(words.sublist(i,end).join(' '));
